@@ -151,7 +151,7 @@ header .top,header nav{position:relative;z-index:1}
   </section>
 
   <section id="tp" hidden>
-    <p class="note"><button class="sab" id="lock" style="display:inline-block;margin:0 8px 6px 0"></button>Escriban lo producido en la mañana y lo que quedó en la noche. Bandejas y tortas heladas se cuentan por sabor: toca "Contar por sabor" y escriban cuántas quedaron de cada sabor. El total se suma solo.</p>
+    <button class="sab" id="lock" style="margin:0 0 12px"></button><p class="note">Escriban lo producido en la mañana y lo que quedó en la noche. Bandejas y tortas heladas se cuentan por sabor: toca "Contar por sabor" y escriban cuántas quedaron de cada sabor. El total se suma solo.</p>
     <div class="scroll"><table>
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Contadas</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
@@ -189,7 +189,7 @@ const editable=()=>day>=ve(-1)&&day<=ve();
 const OB_KEY="pt_outbox",CACHE_KEY="pt_cache",FAIL_KEY="pt_fail";
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let outbox=lsGet(OB_KEY,[]),failed=lsGet(FAIL_KEY,[]),srvSales=[],srvCnt={},online=false,flushing=false,first=true,pin=lsGet("pt_pin","");
+let outbox=lsGet(OB_KEY,[]),failed=lsGet(FAIL_KEY,[]),srvSales=[],srvCnt={},online=false,flushing=false,first=true,pin=(()=>{try{return sessionStorage.getItem("pt_pin")||""}catch(e){return ""}})(),lockT=null;
 const saveOB=()=>{lsSet(OB_KEY,outbox);lsSet(FAIL_KEY,failed)};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=="x"?r:(r&3|8)).toString(16)}));
 const isNet=e=>!navigator.onLine||!e||!e.code&&/fetch|network|load failed|timeout|abort/i.test(String(e.message||e));
@@ -233,6 +233,10 @@ function toSrv(op){
     if(op.t==="prod")cur.producidas=op.row.valor;else{for(const f of ["danadas","contadas"])if(f in op.row)cur[f]=op.row[f]}
     d[op.row.clave]=cur}
 }
+function lockNow(){pin="";try{sessionStorage.removeItem("pt_pin")}catch(e){}clearTimeout(lockT);renderProd()}
+function armLock(){clearTimeout(lockT);if(pin)lockT=setTimeout(lockNow,10*60*1000)}
+document.addEventListener("pointerdown",()=>{if(pin)armLock()});
+let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hidAt=Date.now()}else if(pin){if(Date.now()-hidAt>60*1000)lockNow();else armLock()}});
 function status(){
   const n=outbox.length,f=failed.length;
   const pend=n?` <b>${n} ${n==1?"cambio guardado en este teléfono":"cambios guardados en este teléfono"}, se envían solos cuando vuelva el internet.</b>`:"";
@@ -301,11 +305,11 @@ function render(){renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidde
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(b.id==="rf"){load();return}
-  if(b.id==="lock"){if(pin){pin="";lsSet("pt_pin","");renderProd();return}
+  if(b.id==="lock"){if(pin){lockNow();return}
     const p=prompt("Clave para anotar la producción:");if(!p)return;
     let ok=null;try{if(SB){const r=await SB.rpc("revisar_clave",{p_pin:p});if(!r.error)ok=r.data===true}}catch(e){}
     if(ok===false){alert("Clave incorrecta.");return}
-    pin=p;lsSet("pt_pin",p);renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
+    pin=p;try{sessionStorage.setItem("pt_pin",p)}catch(e){}armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
   if(d.tab){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));for(const t of["v","p","r"])$("t"+t).hidden=t!==d.tab;render();return}
   if(d.s){seller=d.s;renderSell()}else if(d.p){pay=d.p;renderSell()}
