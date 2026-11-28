@@ -151,7 +151,7 @@ header .top,header nav{position:relative;z-index:1}
   </section>
 
   <section id="tp" hidden>
-    <p class="note">Escriban lo producido en la mañana y lo que quedó en la noche. Bandejas y tortas heladas se cuentan por sabor: toca "Contar por sabor" y escriban cuántas quedaron de cada sabor. El total se suma solo.</p>
+    <p class="note"><button class="sab" id="lock" style="display:inline-block;margin:0 8px 6px 0"></button>Escriban lo producido en la mañana y lo que quedó en la noche. Bandejas y tortas heladas se cuentan por sabor: toca "Contar por sabor" y escriban cuántas quedaron de cada sabor. El total se suma solo.</p>
     <div class="scroll"><table>
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Contadas</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
@@ -174,7 +174,7 @@ header .top,header nav{position:relative;z-index:1}
 const SB=window.supabase?supabase.createClient("https://zyfidhqvctpvzjaexalg.supabase.co","sb_publishable_8b4vv8Ynu9NN6iIucyqdXw_3vWt8GkJ"):null;
 const GROUPS=[["Tortas",["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"]],
 ["Bandejas y heladas",["Bandeja tradicional","Bandeja especial","Bandeja premium","Torta helada","Torta helada premium"]],
-["Postres",["Mil hojas","Trufas","Fresas con crema","Pie de limón","Pie de parchita","Cheesecake","Quesillo","Alfajores","Pan de jamón"]],
+["Postres",["Mil hojas","Trufas","Fresas con crema","Pie de limón","Pie de parchita","Cheesecake","Volcán","Quesillo","Alfajores","Pan de jamón"]],
 ["Extras y bebidas",["Caja","Topper sencillo","Topper doble","Malta","Refresco botella","Agua","Refresco 1.5L","Refresco 2L","Maní","Chupeta","Gomitas"]]];
 const FLAV={"Bandeja tradicional":["3 Leches","Chocooreo","Chocochoco","Arequipe","Galak"],"Bandeja especial":["Chocobrownie","Vainilla Fresa","Tres Leches Fresa","Parchita","Melocotón","Selva Negra","Tiramisú","Beso de Ángel","Snicker","Pingüinito","Naranja","Ponche de Crema","Vainilla Coco","Frambuesa","Samba","Brigadeiro"],"Bandeja premium":["Pistacho","Ferrero Rocher","Chocopirulín"],"Torta helada":["Naranja","Frambuesa","Pingüino","Snicker","Parchita","Vainilla Fresa"],"Torta helada premium":["Ferrero","Pistacho","Pirulín"]};
 const SELL=["Ari","Angel","Marlene","Sofía","Paola"],PAYS=["Efectivo","Dólares","Biopago","Pago móvil"];
@@ -189,7 +189,7 @@ const editable=()=>day>=ve(-1)&&day<=ve();
 const OB_KEY="pt_outbox",CACHE_KEY="pt_cache",FAIL_KEY="pt_fail";
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let outbox=lsGet(OB_KEY,[]),failed=lsGet(FAIL_KEY,[]),srvSales=[],srvCnt={},online=false,flushing=false,first=true;
+let outbox=lsGet(OB_KEY,[]),failed=lsGet(FAIL_KEY,[]),srvSales=[],srvCnt={},online=false,flushing=false,first=true,pin=lsGet("pt_pin","");
 const saveOB=()=>{lsSet(OB_KEY,outbox);lsSet(FAIL_KEY,failed)};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=="x"?r:(r&3|8)).toString(16)}));
 const isNet=e=>!navigator.onLine||!e||!e.code&&/fetch|network|load failed|timeout|abort/i.test(String(e.message||e));
@@ -200,12 +200,14 @@ function applyLocal(){
   for(const op of outbox){
     if(op.t==="ins"){if(!map.has(op.row.id))map.set(op.row.id,{...op.row,anulada:false,cambios:[],total:calcTotal(op.row),pend:true})}
     else if(op.t==="upd"){const x=map.get(op.id);if(x){Object.assign(x,op.row);x.total=calcTotal(x);x.pend=true}}
-    else if(op.t==="cnt"){(c[op.row.fecha]=c[op.row.fecha]||{})[op.row.clave]={...op.row,pend:true}}
+    else if(op.t==="cnt"){const d=(c[op.row.fecha]=c[op.row.fecha]||{});d[op.row.clave]={...(d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave}),...op.row,pend:true}}
+    else if(op.t==="prod"){const d=(c[op.row.fecha]=c[op.row.fecha]||{});d[op.row.clave]={...(d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave}),producidas:op.row.valor,pend:true}}
   }
   sales=[...map.values()].sort((a,b)=>String(a.creado||"").localeCompare(String(b.creado||"")));cnt=c;
 }
 function queue(op){
-  if(op.t==="cnt")outbox=outbox.filter(o=>!(o.t==="cnt"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave));
+  if(op.t==="prod")outbox=outbox.filter(o=>!(o.t==="prod"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave));
+  if(op.t==="cnt"){const i=outbox.findIndex(o=>o.t==="cnt"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave);if(i>=0){op={t:"cnt",row:{...outbox[i].row,...op.row}};outbox.splice(i,1)}}
   outbox.push(op);saveOB();applyLocal();
 }
 async function flush(){
@@ -214,14 +216,22 @@ async function flush(){
     try{
       if(op.t==="ins")r=await SB.from("ventas").insert(op.row);
       else if(op.t==="upd")r=await SB.from("ventas").update(op.row).eq("id",op.id);
-      else{const {pend,...row}=op.row;r=await SB.from("conteo").upsert(row)}
+      else if(op.t==="prod")r=await SB.rpc("poner_producidas",{p_fecha:op.row.fecha,p_clave:op.row.clave,p_valor:op.row.valor,p_pin:op.row.pin});
+      else{const row={fecha:op.row.fecha,clave:op.row.clave};for(const f of ["danadas","contadas"])if(f in op.row)row[f]=op.row[f];r=await SB.from("conteo").upsert(row)}
     }catch(e){break}
     if(r.error){
       if(isNet(r.error))break;
       if(!(op.t==="ins"&&r.error.code==="23505"))failed.push({cuando:new Date().toISOString(),msg:r.error.message,op});
     }
-    outbox.shift();saveOB();
+    if(!r.error)toSrv(op);outbox.shift();saveOB();
   }}finally{flushing=false}
+}
+function toSrv(op){
+  if(op.t==="ins"){if(!srvSales.some(x=>x.id===op.row.id))srvSales.push({...op.row,anulada:false,cambios:[],total:calcTotal(op.row)})}
+  else if(op.t==="upd"){const x=srvSales.find(x=>x.id===op.id);if(x){Object.assign(x,op.row);x.total=calcTotal(x)}}
+  else{const d=(srvCnt[op.row.fecha]=srvCnt[op.row.fecha]||{});const cur=d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave};
+    if(op.t==="prod")cur.producidas=op.row.valor;else{for(const f of ["danadas","contadas"])if(f in op.row)cur[f]=op.row[f]}
+    d[op.row.clave]=cur}
 }
 function status(){
   const n=outbox.length,f=failed.length;
@@ -272,8 +282,8 @@ function renderSell(){
   $("sales").innerHTML=ds.length?ds.map(s=>`<div class="sale" style="${s.anulada?"opacity:.5;text-decoration:line-through":""}"><span class="n">#${esc(s.cliente)}</span><span>${(s.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")}<div class="meta">${esc(s.vendedora)} · ${esc(s.pago)}${Number(s.delivery)?" · delivery "+bs(s.delivery):""}${s.anulada?" · ANULADA":""}${s.pend?" · <b>PENDIENTE DE ENVIAR</b>":""}${(s.cambios||[]).length?" · EDITADA":""}</div>${(s.cambios||[]).map(c=>`<div class="meta">Antes: ${(c.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")} · ${esc(c.pago)} · ${bs(c.total)}</div>`).join("")}</span><span class="px">${bs(s.total)}</span>${!s.anulada&&editable()?`<span class="stp" style="flex-direction:column"><button class="del" data-e="${esc(s.id)}" style="color:var(--rasp)">Editar</button><button class="del" data-d="${esc(s.id)}">${open["x"+s.id]?"¿Seguro?":"Anular"}</button></span>`:"<span></span>"}</div>`).join(""):`<p class="empty">Todavía no hay ventas este día.</p>`;
 }
 function badge(r){if(r.c==null)return "";const d=r.c-r.deb;return d<0?`<span class="badge bad">Faltan ${-d}</span>`:d>0?`<span class="badge over">Sobran ${d}</span>`:`<span class="badge ok">Cuadra ✓</span>`}
-const inp=(f,k,v)=>`<input data-f="${f}" data-k="${esc(k)}" type="number" inputmode="numeric" min="0" value="${v??""}" ${editable()?"":"disabled"}>`;
-function renderProd(){for(const k in memo)delete memo[k];
+const inp=(f,k,v)=>`<input data-f="${f}" data-k="${esc(k)}" type="number" inputmode="numeric" min="0" value="${v??""}" ${editable()&&(f!=="producidas"||pin)?"":"disabled"}>`;
+function renderProd(){for(const k in memo)delete memo[k];$("lock").textContent=pin?"🔓 Producción desbloqueada · Bloquear":"🔒 Desbloquear producción";
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
     let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Contadas">${fl?`<b>${r.c??"–"}</b> <button class="sab" data-t="${esc(k)}">${open[k]?"Cerrar sabores":"Contar por sabor"}</button>`:inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
@@ -291,6 +301,11 @@ function render(){renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidde
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(b.id==="rf"){load();return}
+  if(b.id==="lock"){if(pin){pin="";lsSet("pt_pin","");renderProd();return}
+    const p=prompt("Clave para anotar la producción:");if(!p)return;
+    let ok=null;try{if(SB){const r=await SB.rpc("revisar_clave",{p_pin:p});if(!r.error)ok=r.data===true}}catch(e){}
+    if(ok===false){alert("Clave incorrecta.");return}
+    pin=p;lsSet("pt_pin",p);renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
   if(d.tab){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));for(const t of["v","p","r"])$("t"+t).hidden=t!==d.tab;render();return}
   if(d.s){seller=d.s;renderSell()}else if(d.p){pay=d.p;renderSell()}
@@ -316,9 +331,9 @@ $("dlv").addEventListener("input",renderSell);
 $("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;render();load()});
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset.f)return;
   const k=t.dataset.k,f=t.dataset.f,v=t.value===""?null:Number(t.value);
-  const cur=Object.assign({fecha:day,clave:k,producidas:null,danadas:null,contadas:null},(cnt[day]||{})[k]||{});cur[f]=v;
-  queue({t:"cnt",row:{fecha:day,clave:k,producidas:cur.producidas,danadas:cur.danadas,contadas:cur.contadas}});renderProd();status();
-  await flush();if(!outbox.length&&online){}status()});
+  if(f==="producidas"){if(!pin){renderProd();return}queue({t:"prod",row:{fecha:day,clave:k,valor:v,pin}})}
+  else queue({t:"cnt",row:{fecha:day,clave:k,[f]:v}});
+  renderProd();status();await flush();status()});
 $("cp").addEventListener("click",async()=>{const T=totals(live(day));
   const txt=`Cierre ${day.split("-").reverse().join("/")}\nClientes: ${live(day).length}\nVentas: ${bs(T.ventas)}\nDelivery: ${bs(T.dl)}\n`+PAYS.map(p=>p+": "+bs(T.by(p))).join("\n");
   try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="Copiado. Pégalo en WhatsApp."}catch(e){$("cmsg").textContent="No se pudo copiar en este aparato."}});
