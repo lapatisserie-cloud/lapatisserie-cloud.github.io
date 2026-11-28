@@ -89,6 +89,8 @@ td input{width:4.2em;font:16px Inter,sans-serif;padding:6px;border:1px solid var
 .bars div{display:grid;grid-template-columns:8em minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0;font-size:14px}
 .bars i{display:block;height:14px;background:var(--rasp);border-radius:7px}
 .sq{background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 10px}.sqh{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}.sqh span{color:var(--mute);font-size:14px}.sql{display:flex;flex-wrap:wrap;gap:6px}.sqi{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}.sqi b,.sqh span b{color:var(--rasp);font-size:15px}
+.box{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;font:16px Inter,sans-serif;padding:6px 10px;border:1px solid var(--rasp);border-radius:8px;background:var(--rasp2);color:var(--ink);cursor:pointer}.box i{font-style:normal;color:var(--rasp);font-size:12px}.box.on{background:var(--rasp);color:#fff}.box.on i{color:#fff}
+.fh td{font-size:13px;color:var(--rasp);font-weight:600}
 .copy{font:600 15px Inter,sans-serif;border:2px solid var(--rasp);color:var(--rasp);background:transparent;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
 @media(max-width:760px){.sell{grid-template-columns:minmax(0,1fr)}.ticket{position:static}.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
@@ -268,12 +270,13 @@ const daySales=d=>sales.filter(s=>s.fecha===d);
 const live=d=>daySales(d).filter(s=>!s.anulada);
 function sold(d,k){let n=0;for(const s of live(d))for(const it of s.items||[])if(it.producto===k)n+=Number(it.cantidad)||0;return n}
 const val=(d,k,f)=>{const r=(cnt[d]||{})[k];return r&&r[f]!=null?Number(r[f]):null};
-function counted(d,k){if(FLAV[k]){const v=flavOf(d,k).map(x=>val(d,k+"|"+x,"contadas")).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):val(d,k,"contadas")}return val(d,k,"contadas")}
+function sumF(d,k,f){if(FLAV[k]){const v=flavOf(d,k).map(x=>val(d,k+"|"+x,f)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):val(d,k,f)}return val(d,k,f)}
+const counted=(d,k)=>sumF(d,k,"contadas");
 const memo={};
 function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(x=>x<d).sort().pop();
   let ayer=0;if(prev){const pr=rowFor(prev,k);ayer=pr.c!=null?pr.c:pr.deb}
-  const e=val(d,k,"producidas"),g=val(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0),c=counted(d,k);
+  const e=sumF(d,k,"producidas"),g=val(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0),c=counted(d,k);
   return memo[key]={ayer,e,g,v,deb,c}}
 const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
 
@@ -295,8 +298,11 @@ const inp=(f,k,v)=>`<input data-f="${f}" data-k="${esc(k)}" type="number" inputm
 function renderProd(){for(const k in memo)delete memo[k];$("lock").textContent=pin?"🔓 Producción desbloqueada · Bloquear":"🔒 Desbloquear producción";
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
-    let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Contadas">${fl?`<b>${r.c??"–"}</b> <button class="sab" data-t="${esc(k)}">${open[k]?"Cerrar sabores":"Contar por sabor"}</button>`:inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
-    if(fl&&open[k])h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="Quedaron">${inp("contadas",k+"|"+x,val(day,k+"|"+x,"contadas"))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");
+    const box=f=>`<button class="box${open[k]===f?" on":""}" data-t="${esc(k)}" data-tf="${f}"><span>${(f==="producidas"?r.e:r.c)??""}</span><i>${open[k]===f?"▲":"▼"}</i></button>`;
+    let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Contadas">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
+    if(fl&&open[k]){const f=open[k];
+      h+=`<tr class="flav fh"><td class="pn" colspan="8">${f==="producidas"?"Producidas por sabor":"Contadas por sabor (lo que quedó)"}${f==="producidas"&&!pin?" · desbloquea la producción para escribir":""}</td></tr>`;
+      h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="${f==="producidas"?"Producidas":"Quedaron"}">${inp(f,k+"|"+x,val(day,k+"|"+x,f))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()&&(f!=="producidas"||pin)?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" data-of="${f}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");}
     return h}).join("")}
 function totals(ds){const by=p=>ds.filter(s=>s.pago===p).reduce((a,s)=>a+Number(s.total||0),0);const dl=ds.reduce((a,s)=>a+Number(s.delivery||0),0);return{by,dl,ventas:ds.reduce((a,s)=>a+Number(s.total||0),0)-dl,un:ds.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cantidad||0),0),0)}}
 function renderSum(){const ds=live(day),T=totals(ds);
@@ -326,9 +332,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(d.k&&!d.f){cart[d.k]=(cart[d.k]||0)+1;$("smsg").dataset.keep="";renderSell()}
   else if(d.a){cart[d.a]++;renderSell()}else if(d.m){if(--cart[d.m]<=0)delete cart[d.m];renderSell()}
   else if(d.d){if(!open["x"+d.d]){open["x"+d.d]=1;renderSell();setTimeout(()=>{delete open["x"+d.d];renderSell()},4000)}else{delete open["x"+d.d];queue({t:"upd",id:d.d,row:{anulada:true}});render();status();await load()}}
-  else if(d.t){open[d.t]=!open[d.t];renderProd()}
+  else if(d.t){open[d.t]=open[d.t]===d.tf?null:d.tf;renderProd()}
   else if(d.o){let n=prompt("¿Qué sabor es?");if(!n)return;n=n.replace(/\|/g," ").trim().slice(0,30);if(!n)return;n=n.charAt(0).toUpperCase()+n.slice(1);
-    if(!flavOf(day,d.o).includes(n))queue({t:"cnt",row:{fecha:day,clave:d.o+"|"+n,contadas:0}});renderProd();status();await flush();status()}
+    if(!flavOf(day,d.o).includes(n)){if(d.of==="producidas")queue({t:"prod",row:{fecha:day,clave:d.o+"|"+n,valor:0,pin}});else queue({t:"cnt",row:{fecha:day,clave:d.o+"|"+n,contadas:0}})}renderProd();status();await flush();status()}
   else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;pay=s.pago;$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
   else if(b.id==="cx"){editing=null;cart={};pay=null;$("dlv").value="";$("smsg").dataset.keep="";renderSell()}
 });
