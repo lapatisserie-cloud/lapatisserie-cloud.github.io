@@ -102,6 +102,7 @@ nav .lg{display:none}nav{gap:2px}nav button{flex:1 1 0;padding:12px 6px;font-siz
 #tp tr.flav{display:flex;justify-content:space-between;align-items:center;padding:6px 10px}
 #tp tr.flav td{border:0;padding:0}#tp tr.flav td.hz{display:none}#tp tr.flav td[data-l]::before{display:none}
 #tp td input{width:100%}
+#tp tr.flav td input{width:6.5em}
 }
 header{position:relative;overflow:hidden;background:url(patron.svg) 0 0/250px 250px repeat,#c8285f}
 header .top,header nav{position:relative;z-index:1}
@@ -178,6 +179,9 @@ const GROUPS=[["Tortas",["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta re
 ["Postres",["Mil hojas","Trufas","Fresas con crema","Pie de limón","Pie de parchita","Cheesecake","Quesillo","Alfajores","Pan de jamón"]],
 ["Extras y bebidas",["Caja","Topper sencillo","Topper doble","Malta","Refresco botella","Agua","Refresco 1.5L","Refresco 2L","Maní","Chupeta","Gomitas"]]];
 const FLAV={"Bandeja tradicional":["3 Leches","Chocooreo","Chocochoco","Arequipe","Galak"],"Bandeja especial":["Chocobrownie","Vainilla Fresa","Tres Leches Fresa","Parchita","Melocotón","Selva Negra","Tiramisú","Beso de Ángel","Snicker","Pingüinito","Naranja","Ponche de Crema","Vainilla Coco","Frambuesa","Samba","Brigadeiro"],"Bandeja premium":["Pistacho","Ferrero Rocher","Chocopirulín"],"Torta helada":["Naranja","Frambuesa","Pingüino","Snicker","Parchita","Vainilla Fresa"],"Torta helada premium":["Ferrero","Pistacho","Pirulín"]};
+for(const k of ["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"])FLAV[k]=["Chocolate","Galak","Oreo","Arequipe"];
+const OTROS=new Set(["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"]);
+const flavOf=(d,k)=>{const base=FLAV[k]||[];const extra=Object.keys(cnt[d]||{}).filter(c=>c.startsWith(k+"|")).map(c=>c.slice(k.length+1)).filter(x=>!base.includes(x));return base.concat(extra)};
 const SELL=["Ari","Angel","Marlene","Sofía","Paola"],PAYS=["Efectivo","Dólares","Biopago","Pago móvil"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -264,7 +268,7 @@ const daySales=d=>sales.filter(s=>s.fecha===d);
 const live=d=>daySales(d).filter(s=>!s.anulada);
 function sold(d,k){let n=0;for(const s of live(d))for(const it of s.items||[])if(it.producto===k)n+=Number(it.cantidad)||0;return n}
 const val=(d,k,f)=>{const r=(cnt[d]||{})[k];return r&&r[f]!=null?Number(r[f]):null};
-function counted(d,k){if(FLAV[k]){const v=FLAV[k].map(x=>val(d,k+"|"+x,"contadas")).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null}return val(d,k,"contadas")}
+function counted(d,k){if(FLAV[k]){const v=flavOf(d,k).map(x=>val(d,k+"|"+x,"contadas")).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):val(d,k,"contadas")}return val(d,k,"contadas")}
 const memo={};
 function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(x=>x<d).sort().pop();
@@ -292,7 +296,7 @@ function renderProd(){for(const k in memo)delete memo[k];$("lock").textContent=p
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
     let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Contadas">${fl?`<b>${r.c??"–"}</b> <button class="sab" data-t="${esc(k)}">${open[k]?"Cerrar sabores":"Contar por sabor"}</button>`:inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
-    if(fl&&open[k])h+=fl.map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="Quedaron">${inp("contadas",k+"|"+x,val(day,k+"|"+x,"contadas"))}</td><td class="hz"></td></tr>`).join("");
+    if(fl&&open[k])h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="Quedaron">${inp("contadas",k+"|"+x,val(day,k+"|"+x,"contadas"))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");
     return h}).join("")}
 function totals(ds){const by=p=>ds.filter(s=>s.pago===p).reduce((a,s)=>a+Number(s.total||0),0);const dl=ds.reduce((a,s)=>a+Number(s.delivery||0),0);return{by,dl,ventas:ds.reduce((a,s)=>a+Number(s.total||0),0)-dl,un:ds.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cantidad||0),0),0)}}
 function renderSum(){const ds=live(day),T=totals(ds);
@@ -303,7 +307,7 @@ function renderSum(){const ds=live(day),T=totals(ds);
   const bysel={};for(const s of ds)bysel[s.vendedora]=(bysel[s.vendedora]||0)+Number(s.total||0);const m2=Math.max(1,...Object.values(bysel));
   $("bysel").innerHTML=Object.keys(bysel).length?Object.entries(bysel).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/m2*100}%"></i><b>${bs(v)}</b></div>`).join(""):`<p class="empty">Sin ventas.</p>`}
 function renderSab(){
-  $("sabq").innerHTML=Object.keys(FLAV).map(k=>{const vals=FLAV[k].map(x=>[x,val(day,k+"|"+x,"contadas")]);const tot=counted(day,k)||0;
+  $("sabq").innerHTML=Object.keys(FLAV).map(k=>{const vals=flavOf(day,k).map(x=>[x,val(day,k+"|"+x,"contadas")]);const tot=counted(day,k)||0;
     return `<div class="sq"><div class="sqh"><b>${esc(k)}</b><span>Total: <b>${tot}</b></span></div><div class="sql">${vals.map(([x,v])=>`<span class="sqi">${esc(x)} <b>${v==null?0:v}</b></span>`).join("")}</div></div>`}).join("")}
 function render(){renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}}
 
@@ -321,6 +325,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(d.a){cart[d.a]++;renderSell()}else if(d.m){if(--cart[d.m]<=0)delete cart[d.m];renderSell()}
   else if(d.d){if(!open["x"+d.d]){open["x"+d.d]=1;renderSell();setTimeout(()=>{delete open["x"+d.d];renderSell()},4000)}else{delete open["x"+d.d];queue({t:"upd",id:d.d,row:{anulada:true}});render();status();await load()}}
   else if(d.t){open[d.t]=!open[d.t];renderProd()}
+  else if(d.o){let n=prompt("¿Qué sabor es?");if(!n)return;n=n.replace(/\|/g," ").trim().slice(0,30);if(!n)return;n=n.charAt(0).toUpperCase()+n.slice(1);
+    if(!flavOf(day,d.o).includes(n))queue({t:"cnt",row:{fecha:day,clave:d.o+"|"+n,contadas:0}});renderProd();status();await flush();status()}
   else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;pay=s.pago;$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
   else if(b.id==="cx"){editing=null;cart={};pay=null;$("dlv").value="";$("smsg").dataset.keep="";renderSell()}
 });
