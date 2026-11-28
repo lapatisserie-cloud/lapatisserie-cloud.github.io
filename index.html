@@ -166,7 +166,7 @@ header .top,header nav{position:relative;z-index:1}
       <div><h2 style="font-size:20px;margin:0 0 8px">Por vendedora</h2><div class="bars" id="bysel"></div>
         <button class="copy" id="cp" style="margin-top:14px">Copiar resumen para WhatsApp</button><p class="msg" id="cmsg"></p></div>
     </div>
-    <h2 style="font-size:20px;margin:26px 0 8px">Lo que quedó por sabor</h2><div id="sabq"></div>
+    <h2 style="font-size:20px;margin:26px 0 8px" id="sabt">Lo que quedó por sabor</h2><div id="sabq"></div>
   </section>
 </main>
 
@@ -189,7 +189,7 @@ const bs=n=>Math.round(Number(n)||0).toLocaleString("es-VE")+" Bs";
 const ve=(off=0)=>{const d=new Date(Date.now()-4*3600e3+off*864e5);return d.toISOString().slice(0,10)};
 let editing=null,day=ve(),sales=[],cnt={},price={},count={},cart={},seller=null,pay=null,open={},busy=false;
 $("day").value=day;
-const editable=()=>day>=ve(-1)&&day<=ve();
+const editable=()=>day===ve();
 
 const OB_KEY="pt_outbox",CACHE_KEY="pt_cache",FAIL_KEY="pt_fail";
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
@@ -286,7 +286,7 @@ function renderSell(){
   $("tkt").textContent=editing?"Editando cliente #"+editing.cliente:"Cliente #"+nextClient();$("save").textContent=editing?"Guardar cambios":"Guardar venta";$("cx").hidden=!editing;
   const t=ks.reduce((a,k)=>a+cart[k]*price[k],0)+(Number($("dlv").value)||0);
   $("tot").textContent=bs(t);$("save").disabled=busy||!ks.length||!seller||!pay||!editable();
-  $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar hoy o ayer.":ks.length&&(!seller||!pay)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pay?" y ":"")+(!pay?"forma de pago":"")+".":$("smsg").dataset.keep||"";
+  $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar el día de hoy.":ks.length&&(!seller||!pay)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pay?" y ":"")+(!pay?"forma de pago":"")+".":$("smsg").dataset.keep||"";
   const ds=daySales(day).slice().sort((a,b)=>(b.cliente||0)-(a.cliente||0));
   $("sales").innerHTML=ds.length?ds.map(s=>`<div class="sale" style="${s.anulada?"opacity:.5;text-decoration:line-through":""}"><span class="n">#${esc(s.cliente)}</span><span>${(s.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")}<div class="meta">${esc(s.vendedora)} · ${esc(s.pago)}${Number(s.delivery)?" · delivery "+bs(s.delivery):""}${s.anulada?" · ANULADA":""}${s.pend?" · <b>PENDIENTE DE ENVIAR</b>":""}${(s.cambios||[]).length?" · EDITADA":""}</div>${(s.cambios||[]).map(c=>`<div class="meta">Antes: ${(c.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")} · ${esc(c.pago)} · ${bs(c.total)}</div>`).join("")}</span><span class="px">${bs(s.total)}</span>${!s.anulada&&editable()?`<span class="stp" style="flex-direction:column"><button class="del" data-e="${esc(s.id)}" style="color:var(--rasp)">Editar</button><button class="del" data-d="${esc(s.id)}">${open["x"+s.id]?"¿Seguro?":"Anular"}</button></span>`:"<span></span>"}</div>`).join(""):`<p class="empty">Todavía no hay ventas este día.</p>`;
 }
@@ -307,7 +307,9 @@ function renderSum(){const ds=live(day),T=totals(ds);
   const bysel={};for(const s of ds)bysel[s.vendedora]=(bysel[s.vendedora]||0)+Number(s.total||0);const m2=Math.max(1,...Object.values(bysel));
   $("bysel").innerHTML=Object.keys(bysel).length?Object.entries(bysel).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/m2*100}%"></i><b>${bs(v)}</b></div>`).join(""):`<p class="empty">Sin ventas.</p>`}
 function renderSab(){
-  $("sabq").innerHTML=Object.keys(FLAV).map(k=>{const vals=flavOf(day,k).map(x=>[x,val(day,k+"|"+x,"contadas")]);const tot=counted(day,k)||0;
+  const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);const pd=d0.toISOString().slice(0,10);
+  $("sabt").textContent="Lo que quedó anoche ("+pd.split("-").reverse().slice(0,2).join("/")+")";
+  $("sabq").innerHTML=Object.keys(FLAV).map(k=>{const vals=flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]);const tot=counted(pd,k)||0;
     return `<div class="sq"><div class="sqh"><b>${esc(k)}</b><span>Total: <b>${tot}</b></span></div><div class="sql">${vals.map(([x,v])=>`<span class="sqi">${esc(x)} <b>${v==null?0:v}</b></span>`).join("")}</div></div>`}).join("")}
 function render(){renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}}
 
