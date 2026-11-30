@@ -166,7 +166,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
         <div id="keys"></div>
       </div>
       <aside class="ticket">
-        <h2 id="tkt">Cliente #1</h2>
+        <h2 id="tkt">Cliente #1</h2><p class="note" id="vend" style="margin:0 0 6px;font-size:15px"></p>
         <div id="lines"></div>
         <p class="lbl" style="margin-top:12px">Forma de pago</p>
         <div class="pills" id="pays"></div>
@@ -221,7 +221,8 @@ const usd=n=>{const v=Math.round((Number(n)||0)*100)/100;return "$"+v.toLocaleSt
 const parts=s=>Array.isArray(s.pagos)&&s.pagos.length?s.pagos:[{m:s.pago,monto:Number(s.total||0)}];
 const bs=n=>Math.round(Number(n)||0).toLocaleString("es-VE")+" Bs";
 const ve=(off=0)=>{const d=new Date(Date.now()-4*3600e3+off*864e5);return d.toISOString().slice(0,10)};
-let editing=null,day=ve(),sales=[],cnt={},price={},count={},cart={},seller=null,pays=[],amt={},hl=null,autoUsd=true,open={},busy=false;
+const FIJAN=["Marlene","Paola"];let pinS=(()=>{try{const v=localStorage.getItem("pt_seller");return FIJAN.includes(v)?v:null}catch(e){return null}})();
+let editing=null,day=ve(),sales=[],cnt={},price={},count={},cart={},seller=pinS,pays=[],amt={},hl=null,autoUsd=true,open={},busy=false;
 $("day").value=day;
 const editable=()=>day===ve();
 let tasa=(()=>{try{const t=JSON.parse(localStorage.getItem("pt_tasa"));return t&&t.v>0?t:null}catch(e){return null}})();
@@ -318,7 +319,8 @@ function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
 const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
 
 function renderSell(){
-  $("sellers").innerHTML=SELL.map(s=>`<button class="pill" aria-pressed="${s===seller}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  $("sellers").innerHTML=SELL.map(s=>`<button class="pill" aria-pressed="${s===seller}" data-s="${esc(s)}">${esc(s)}${s===pinS?" 📌":""}</button>`).join("")+(seller&&FIJAN.includes(seller)&&pinS!==seller?`<button class="tog" data-pin="1" style="align-self:center">📌 Fijar</button>`:"");
+  $("vend").innerHTML=seller?`Vendedora: <b>${esc(seller)}</b>${pinS===seller?" 📌":""} · <button class="tog" data-chs="1">Cambiar</button>`:`<button class="tog" data-chs="1">Elegir vendedora</button>`;
   $("pays").innerHTML=PAYS.map(s=>`<button class="pill" aria-pressed="${pays.includes(s)}" data-p="${esc(s)}">${esc(s)}</button>`).join("");
   if(pays.length===1&&pays[0]==="Dólares"&&autoUsd){const t=Object.keys(cart).reduce((a,k)=>a+cart[k]*(price[k]||0),0)+(Number($("dlv").value)||0);amt["Dólares"]=tasa&&t?up2(t/tasa.v):""}
   $("split").innerHTML=pays.length>1||pays.includes("Dólares")?pays.map(m=>`<label class="field"><span>${esc(m)} ${m==="Dólares"?"($)":"(Bs)"}</span><input data-pm="${esc(m)}" type="number" inputmode="numeric" min="0" placeholder="0" value="${amt[m]??""}"></label>`).join(""):"";
@@ -385,7 +387,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
   if(d.tab){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));for(const t of["v","p","r"])$("t"+t).hidden=t!==d.tab;render();return}
-  if(d.s){seller=d.s;renderSell()}else if(d.p){if(pays.includes(d.p)){pays=pays.filter(x=>x!==d.p);delete amt[d.p]}else pays.push(d.p);if(d.p==="Dólares")autoUsd=true;renderSell()}
+  if(d.chs){$("sellers").scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(d.pin){pinS=seller;try{localStorage.setItem("pt_seller",seller)}catch(e){}renderSell();return}
+  if(d.s){seller=d.s;if(pinS&&pinS!==seller){pinS=null;try{localStorage.removeItem("pt_seller")}catch(e){}}renderSell()}else if(d.p){if(pays.includes(d.p)){pays=pays.filter(x=>x!==d.p);delete amt[d.p]}else pays.push(d.p);if(d.p==="Dólares")autoUsd=true;renderSell()}
   else if(d.k&&!d.f){cart[d.k]=(cart[d.k]||0)+1;$("smsg").dataset.keep="";renderSell()}
   else if(d.a){cart[d.a]++;renderSell()}else if(d.m){if(--cart[d.m]<=0)delete cart[d.m];renderSell()}
   else if(d.d){if(!open["x"+d.d]){open["x"+d.d]=1;renderSell();setTimeout(()=>{delete open["x"+d.d];renderSell()},4000)}else{delete open["x"+d.d];queue({t:"upd",id:d.d,row:{anulada:true}});render();status();await load()}}
@@ -412,7 +416,7 @@ const norm=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   if(!q){hl=null;$("qm").textContent="";renderProd();return}
   const w=q.split(" ");const m=list.find(k=>norm(k)===q)||list.find(k=>norm(k).startsWith(q))||list.find(k=>w.every(x=>norm(k).includes(x)));
-  $("qm").textContent=m?"":"No encontré ese producto.";$("sug").innerHTML="";const changed=m!==hl;hl=m||null;renderProd();clearTimeout(hlT);if(m)hlT=setTimeout(()=>{hl=null;renderProd()},5000);
+  $("qm").textContent=m?"":"No encontré ese producto.";$("sug").innerHTML="";const changed=m!==hl;hl=m||null;renderProd();clearTimeout(hlT);if(m)hlT=setTimeout(()=>{hl=null;renderProd()},2000);
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
 let hlT=null;
 $("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){$("sug").innerHTML="";find(false);return}
