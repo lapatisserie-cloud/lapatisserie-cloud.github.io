@@ -156,7 +156,7 @@ header .top,header nav{position:relative;z-index:1}
 
   <section id="tp" hidden>
     <button class="sab" id="lock" style="margin:0 0 12px"></button>    <div class="scroll"><table>
-      <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Contadas</th><th>Resultado</th></tr></thead>
+      <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Quedaron</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
     </table></div>
   </section>
@@ -179,7 +179,7 @@ const SB=window.supabase?supabase.createClient("https://zyfidhqvctpvzjaexalg.sup
 const GROUPS=[["Tortas",["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg","Volcán"]],
 ["Bandejas y heladas",["Bandeja tradicional","Bandeja especial","Bandeja premium","Torta helada","Torta helada premium"]],
 ["Postres",["Mil hojas","Trufas","Fresas con crema","Pie de limón","Pie de parchita","Cheesecake","Quesillo","Alfajores","Pan de jamón"]],
-["Extras y bebidas",["Caja","Topper sencillo","Topper doble","Malta","Refresco botella","Agua","Refresco 1.5L","Refresco 2L","Maní","Chupeta","Gomitas"]]];
+["Extras y bebidas",["Caja","Caja grande","Topper sencillo","Topper doble","Malta","Refresco botella","Agua","Refresco 1.5L","Refresco 2L","Maní","Chupeta","Gomitas"]]];
 const FLAV={"Bandeja tradicional":["3 Leches","Chocooreo","Chocochoco","Arequipe","Galak"],"Bandeja especial":["Chocobrownie","Vainilla Fresa","Tres Leches Fresa","Parchita","Melocotón","Selva Negra","Tiramisú","Beso de Ángel","Snicker","Pingüinito","Naranja","Ponche de Crema","Vainilla Coco","Frambuesa","Samba","Brigadeiro"],"Bandeja premium":["Pistacho","Ferrero Rocher","Chocopirulín"],"Torta helada":["Naranja","Frambuesa","Pingüino","Snicker","Parchita","Vainilla Fresa"],"Torta helada premium":["Ferrero","Pistacho","Pirulín"]};
 for(const k of ["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"])FLAV[k]=["Chocolate","Galak","Oreo","Arequipe"];
 const OTROS=new Set(["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"]);
@@ -299,9 +299,9 @@ function renderProd(){for(const k in memo)delete memo[k];$("lock").textContent=p
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
     const box=f=>`<button class="box${open[k]===f?" on":""}" data-t="${esc(k)}" data-tf="${f}"><span>${(f==="producidas"?r.e:f==="danadas"?r.g:r.c)??""}</span><i>${open[k]===f?"▲":"▼"}</i></button>`;
-    let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Contadas">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
+    let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
     if(fl&&open[k]){const f=open[k];
-      h+=`<tr class="flav fh"><td class="pn" colspan="8">${f==="producidas"?"Producidas por sabor":f==="danadas"?"Dañadas por sabor":"Contadas por sabor (lo que quedó)"}${f==="producidas"&&!pin?" · desbloquea la producción para escribir":""}</td></tr>`;
+      h+=`<tr class="flav fh"><td class="pn" colspan="8">${f==="producidas"?"Producidas por sabor":f==="danadas"?"Dañadas por sabor":"Quedaron por sabor"}${f==="producidas"&&!pin?" · desbloquea la producción para escribir":""}</td></tr>`;
       h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="${f==="producidas"?"Producidas":f==="danadas"?"Dañadas":"Quedaron"}">${inp(f,k+"|"+x,val(day,k+"|"+x,f))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()&&(f!=="producidas"||pin)?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" data-of="${f}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");}
     return h}).join("")}
 function totals(ds){const by=p=>ds.filter(s=>s.pago===p).reduce((a,s)=>a+Number(s.total||0),0);const dl=ds.reduce((a,s)=>a+Number(s.delivery||0),0);return{by,dl,ventas:ds.reduce((a,s)=>a+Number(s.total||0),0)-dl,un:ds.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cantidad||0),0),0)}}
