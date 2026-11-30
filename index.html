@@ -111,6 +111,12 @@ header .top,header nav{position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:56px;height:56px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);flex:none}
 .sub{margin:2px 0 0;font-size:14px;color:#ffe1ea}
+.find{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:0 0 8px}
+.find input{width:100%;font:18px Inter,sans-serif;padding:12px 14px;border:2px solid #7c3aed;border-radius:14px;min-height:52px;background:var(--bg);color:var(--ink)}
+.find p{margin:4px 0 0;font-size:14px;color:var(--warn);min-height:0}
+#tp tr.hl,#tp tr.hl td{background:light-dark(#efe4ff,#3a2366)}
+#tp tr.hl{outline:3px solid #7c3aed;outline-offset:-3px}#tp tr.hl td.pn{color:light-dark(#5b21b6,#d8c4ff)}
+.split{margin:0 0 8px}.split .field{margin:6px 0}.split .field span{min-width:7.5em}.split b{font-family:"Baloo 2";font-size:20px}
 @media(prefers-reduced-motion:reduce){.key:active{transform:none}}
 </style>
 </head>
@@ -142,6 +148,7 @@ header .top,header nav{position:relative;z-index:1}
         <div id="lines"></div>
         <p class="lbl" style="margin-top:12px">Forma de pago</p>
         <div class="pills" id="pays"></div>
+        <div class="split" id="split"></div>
         <label class="field"><span>Delivery (Bs)</span><input id="dlv" type="number" inputmode="numeric" min="0" placeholder="0"></label>
         <div class="total"><strong>Total</strong><span class="num" id="tot">0 Bs</span></div>
         <button class="go" id="save" disabled>Guardar venta</button><button class="copy" id="cx" hidden style="width:100%;margin-top:8px">Cancelar edición</button>
@@ -155,7 +162,8 @@ header .top,header nav{position:relative;z-index:1}
   </section>
 
   <section id="tp" hidden>
-    <button class="sab" id="lock" style="margin:0 0 12px"></button>    <div class="scroll"><table>
+    <button class="sab" id="lock" style="margin:0 0 12px"></button>
+    <div class="find"><input id="q" type="search" placeholder="🔍 Buscar producto (ej. bandeja tradicional)" list="ql" autocomplete="off" enterkeyhint="search"><datalist id="ql"></datalist><p id="qm"></p></div>    <div class="scroll"><table>
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Quedaron</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
     </table></div>
@@ -189,14 +197,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const bs=n=>Math.round(Number(n)||0).toLocaleString("es-VE")+" Bs";
 const ve=(off=0)=>{const d=new Date(Date.now()-4*3600e3+off*864e5);return d.toISOString().slice(0,10)};
-let editing=null,day=ve(),sales=[],cnt={},price={},count={},cart={},seller=null,pay=null,open={},busy=false;
+let editing=null,day=ve(),sales=[],cnt={},price={},count={},cart={},seller=null,pays=[],amt={},hl=null,open={},busy=false;
 $("day").value=day;
 const editable=()=>day===ve();
 
 const OB_KEY="pt_outbox",CACHE_KEY="pt_cache",FAIL_KEY="pt_fail";
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let outbox=lsGet(OB_KEY,[]),failed=lsGet(FAIL_KEY,[]),srvSales=[],srvCnt={},online=false,flushing=false,first=true,pin=(()=>{try{return sessionStorage.getItem("pt_pin")||""}catch(e){return ""}})(),lockT=null;
+let outbox=lsGet(OB_KEY,[]),failed=lsGet(FAIL_KEY,[]),srvSales=[],srvCnt={},online=false,flushing=false,first=true,pin="",lockT=null;
+const LOCK_MS=10*60*1000;{const L=lsGet("pt_pin",null);if(L&&L.p&&L.exp>Date.now()){pin=L.p;lockT=setTimeout(()=>lockNow(),L.exp-Date.now())}else lsSet("pt_pin",null)}
 const saveOB=()=>{lsSet(OB_KEY,outbox);lsSet(FAIL_KEY,failed)};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=="x"?r:(r&3|8)).toString(16)}));
 const isNet=e=>!navigator.onLine||!e||!e.code&&/fetch|network|load failed|timeout|abort/i.test(String(e.message||e));
@@ -240,10 +249,11 @@ function toSrv(op){
     if(op.t==="prod")cur[op.row.campo||"producidas"]=op.row.valor;else{for(const f of ["contadas"])if(f in op.row)cur[f]=op.row[f]}
     d[op.row.clave]=cur}
 }
-function lockNow(){pin="";try{sessionStorage.removeItem("pt_pin")}catch(e){}clearTimeout(lockT);renderProd()}
-function armLock(){clearTimeout(lockT);if(pin)lockT=setTimeout(lockNow,10*60*1000)}
-document.addEventListener("pointerdown",()=>{if(pin)armLock()});
-let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hidAt=Date.now()}else if(pin){if(Date.now()-hidAt>60*1000)lockNow();else armLock()}});
+function lockNow(){pin="";lsSet("pt_pin",null);clearTimeout(lockT);renderProd()}
+function armLock(){clearTimeout(lockT);if(pin){lsSet("pt_pin",{p:pin,exp:Date.now()+LOCK_MS});lockT=setTimeout(lockNow,LOCK_MS)}}
+const expired=()=>{const L=lsGet("pt_pin",null);return !L||!(L.exp>Date.now())};
+document.addEventListener("pointerdown",()=>{if(pin){if(expired())lockNow();else armLock()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&pin){if(expired())lockNow();else armLock()}});
 function status(){
   const n=outbox.length,f=failed.length;
   const pend=n?` <b>${n} ${n==1?"cambio guardado en este teléfono":"cambios guardados en este teléfono"}, se envían solos cuando vuelva el internet.</b>`:"";
@@ -282,29 +292,39 @@ const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
 
 function renderSell(){
   $("sellers").innerHTML=SELL.map(s=>`<button class="pill" aria-pressed="${s===seller}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
-  $("pays").innerHTML=PAYS.map(s=>`<button class="pill" aria-pressed="${s===pay}" data-p="${esc(s)}">${esc(s)}</button>`).join("");
+  $("pays").innerHTML=PAYS.map(s=>`<button class="pill" aria-pressed="${pays.includes(s)}" data-p="${esc(s)}">${esc(s)}</button>`).join("");
+  $("split").innerHTML=pays.length>1?`<p class="note" style="margin:0">¿Cuánto pagó con cada uno? (en Bs) El último se calcula solo.</p>`+pays.map((m,i)=>i<pays.length-1?`<label class="field"><span>${esc(m)}</span><input data-pm="${esc(m)}" type="number" inputmode="numeric" min="0" placeholder="0" value="${amt[m]??""}"></label>`:`<div class="field"><span>${esc(m)}</span><b id="rest"></b></div>`).join(""):"";
   $("keys").innerHTML=GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>`<button class="key" data-k="${esc(k)}">${cart[k]?`<span class="q">${cart[k]}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`).join("")}</div></div>`).join("");
   const ks=Object.keys(cart);
   $("lines").innerHTML=ks.length?ks.map(k=>`<div class="line"><span>${esc(k)}</span><span class="stp"><button data-m="${esc(k)}" aria-label="Quitar uno">−</button><button data-a="${esc(k)}" aria-label="Agregar uno">+</button></span><span class="px">${cart[k]} × ${bs(price[k])}</span></div>`).join(""):`<p class="empty">Toca un producto para agregarlo.</p>`;
   $("tkt").textContent=editing?"Editando cliente #"+editing.cliente:"Cliente #"+nextClient();$("save").textContent=editing?"Guardar cambios":"Guardar venta";$("cx").hidden=!editing;
-  const t=ks.reduce((a,k)=>a+cart[k]*price[k],0)+(Number($("dlv").value)||0);
-  $("tot").textContent=bs(t);$("save").disabled=busy||!ks.length||!seller||!pay||!editable();
-  $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar el día de hoy.":ks.length&&(!seller||!pay)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pay?" y ":"")+(!pay?"forma de pago":"")+".":$("smsg").dataset.keep||"";
+  check();
   const ds=daySales(day).slice().sort((a,b)=>(b.cliente||0)-(a.cliente||0));
   $("sales").innerHTML=ds.length?ds.map(s=>`<div class="sale" style="${s.anulada?"opacity:.5;text-decoration:line-through":""}"><span class="n">#${esc(s.cliente)}</span><span>${(s.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")}<div class="meta">${esc(s.vendedora)} · ${esc(s.pago)}${Number(s.delivery)?" · delivery "+bs(s.delivery):""}${s.anulada?" · ANULADA":""}${s.pend?" · <b>PENDIENTE DE ENVIAR</b>":""}${(s.cambios||[]).length?" · EDITADA":""}</div>${(s.cambios||[]).map(c=>`<div class="meta">Antes: ${(c.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")} · ${esc(c.pago)} · ${bs(c.total)}</div>`).join("")}</span><span class="px">${bs(s.total)}</span>${!s.anulada&&editable()?`<span class="stp" style="flex-direction:column"><button class="del" data-e="${esc(s.id)}" style="color:var(--rasp)">Editar</button><button class="del" data-d="${esc(s.id)}">${open["x"+s.id]?"¿Seguro?":"Anular"}</button></span>`:"<span></span>"}</div>`).join(""):`<p class="empty">Todavía no hay ventas este día.</p>`;
 }
+function splitInfo(){const ks=Object.keys(cart);const t=ks.reduce((a,k)=>a+cart[k]*(price[k]||0),0)+(Number($("dlv").value)||0);
+  if(pays.length<2)return{t,err:"",list:null};
+  const first=pays.slice(0,-1),last=pays[pays.length-1];let sum=0,err="";
+  for(const m of first){const v=Number(amt[m]);if(!(v>0)){err=err||"Escribe cuánto pagó con "+m+".";continue}sum+=v}
+  const rest=t-sum;if(!err&&rest<=0)err="Los montos suman más que el total. Revísalos.";
+  return{t,err,rest,list:pays.map(m=>({m,monto:m===last?rest:Number(amt[m])||0}))}}
+function check(){const ks=Object.keys(cart),S=splitInfo();
+  $("tot").textContent=bs(S.t);if($("rest"))$("rest").textContent=S.list&&!S.err?bs(S.rest):"—";
+  $("save").disabled=busy||!ks.length||!seller||!pays.length||!!S.err||!editable();
+  $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar el día de hoy.":ks.length&&(!seller||!pays.length)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pays.length?" y ":"")+(!pays.length?"forma de pago":"")+".":ks.length&&S.err?S.err:$("smsg").dataset.keep||""}
 function badge(r){if(r.c==null)return "";const d=r.c-r.deb;return d<0?`<span class="badge bad">Faltan ${-d}</span>`:d>0?`<span class="badge over">Sobran ${d}</span>`:`<span class="badge ok">Cuadra ✓</span>`}
 const inp=(f,k,v)=>`<input data-f="${f}" data-k="${esc(k)}" type="number" inputmode="numeric" min="0" value="${v??""}" ${editable()&&(f==="contadas"||pin)?"":"disabled"}>`;
 function renderProd(){for(const k in memo)delete memo[k];$("lock").textContent=pin?"🔓 Desbloqueado · Bloquear":"🔒 Desbloquear producción y dañadas";
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
+  const ql=list.map(k=>`<option value="${esc(k)}">`).join("");if($("ql").dataset.v!==ql){$("ql").innerHTML=ql;$("ql").dataset.v=ql}
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
     const box=f=>`<button class="box${open[k]===f?" on":""}" data-t="${esc(k)}" data-tf="${f}"><span>${(f==="producidas"?r.e:f==="danadas"?r.g:r.c)??""}</span><i>${open[k]===f?"▲":"▼"}</i></button>`;
-    let h=`<tr class="pr"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
+    let h=`<tr class="pr${hl===k?" hl":""}" data-row="${esc(k)}"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
     if(fl&&open[k]){const f=open[k];
       h+=`<tr class="flav fh"><td class="pn" colspan="8">${f==="producidas"?"Producidas por sabor":f==="danadas"?"Dañadas por sabor":"Quedaron por sabor"}${f!=="contadas"&&!pin?" · desbloquea para escribir":""}</td></tr>`;
       h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="${f==="producidas"?"Producidas":f==="danadas"?"Dañadas":"Quedaron"}">${inp(f,k+"|"+x,val(day,k+"|"+x,f))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()&&(f==="contadas"||pin)?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" data-of="${f}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");}
     return h}).join("")}
-function totals(ds){const by=p=>ds.filter(s=>s.pago===p).reduce((a,s)=>a+Number(s.total||0),0);const dl=ds.reduce((a,s)=>a+Number(s.delivery||0),0);return{by,dl,ventas:ds.reduce((a,s)=>a+Number(s.total||0),0)-dl,un:ds.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cantidad||0),0),0)}}
+function totals(ds){const by=p=>ds.reduce((a,s)=>a+(Array.isArray(s.pagos)&&s.pagos.length?s.pagos.filter(x=>x.m===p).reduce((b,x)=>b+Number(x.monto||0),0):s.pago===p?Number(s.total||0):0),0);const dl=ds.reduce((a,s)=>a+Number(s.delivery||0),0);return{by,dl,ventas:ds.reduce((a,s)=>a+Number(s.total||0),0)-dl,un:ds.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cantidad||0),0),0)}}
 function renderSum(){const ds=live(day),T=totals(ds);
   $("cards").innerHTML=`<div class="card big"><div class="num">${bs(T.ventas)}</div><span>Ventas (sin delivery) · ${ds.length} clientes · ${T.un} unidades</span></div>`+[["Delivery",T.dl]].concat(PAYS.map(p=>[p,T.by(p)])).map(([a,b])=>`<div class="card"><div class="num">${bs(b)}</div><span>${a}</span></div>`).join("");
   const c={};for(const s of ds)for(const i of s.items||[])c[i.producto]=(c[i.producto]||0)+Number(i.cantidad||0);
@@ -325,31 +345,40 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
     const p=prompt("Clave para anotar producción y dañadas:");if(!p)return;
     let ok=null;try{if(SB){const r=await SB.rpc("revisar_clave",{p_pin:p});if(!r.error)ok=r.data===true}}catch(e){}
     if(ok===false){alert("Clave incorrecta.");return}
-    pin=p;try{sessionStorage.setItem("pt_pin",p)}catch(e){}armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
+    pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
   if(d.tab){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));for(const t of["v","p","r"])$("t"+t).hidden=t!==d.tab;render();return}
-  if(d.s){seller=d.s;renderSell()}else if(d.p){pay=d.p;renderSell()}
+  if(d.s){seller=d.s;renderSell()}else if(d.p){if(pays.includes(d.p)){pays=pays.filter(x=>x!==d.p);delete amt[d.p]}else pays.push(d.p);renderSell()}
   else if(d.k&&!d.f){cart[d.k]=(cart[d.k]||0)+1;$("smsg").dataset.keep="";renderSell()}
   else if(d.a){cart[d.a]++;renderSell()}else if(d.m){if(--cart[d.m]<=0)delete cart[d.m];renderSell()}
   else if(d.d){if(!open["x"+d.d]){open["x"+d.d]=1;renderSell();setTimeout(()=>{delete open["x"+d.d];renderSell()},4000)}else{delete open["x"+d.d];queue({t:"upd",id:d.d,row:{anulada:true}});render();status();await load()}}
   else if(d.t){open[d.t]=open[d.t]===d.tf?null:d.tf;renderProd()}
   else if(d.o){let n=prompt("¿Qué sabor es?");if(!n)return;n=n.replace(/\|/g," ").trim().slice(0,30);if(!n)return;n=n.charAt(0).toUpperCase()+n.slice(1);
     if(!flavOf(day,d.o).includes(n)){if(d.of!=="contadas")queue({t:"prod",row:{fecha:day,clave:d.o+"|"+n,valor:0,pin,campo:d.of}});else queue({t:"cnt",row:{fecha:day,clave:d.o+"|"+n,[d.of]:0}})}renderProd();status();await flush();status()}
-  else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;pay=s.pago;$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
-  else if(b.id==="cx"){editing=null;cart={};pay=null;$("dlv").value="";$("smsg").dataset.keep="";renderSell()}
+  else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;amt={};if(Array.isArray(s.pagos)&&s.pagos.length){pays=s.pagos.map(x=>x.m);for(const x of s.pagos.slice(0,-1))amt[x.m]=Number(x.monto)}else pays=PAYS.includes(s.pago)?[s.pago]:[];$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
+  else if(b.id==="cx"){editing=null;cart={};pays=[];amt={};$("dlv").value="";$("smsg").dataset.keep="";renderSell()}
 });
-$("save").addEventListener("click",async()=>{const ks=Object.keys(cart);if(!ks.length||!seller||!pay)return;
+$("save").addEventListener("click",async()=>{const ks=Object.keys(cart),S=splitInfo();if(!ks.length||!seller||!pays.length||S.err)return;
   busy=true;renderSell();
-  const row={fecha:day,cliente:nextClient(),vendedora:seller,pago:pay,delivery:Number($("dlv").value)||0,items:ks.map(k=>({producto:k,cantidad:cart[k]}))};
+  const row={fecha:day,cliente:nextClient(),vendedora:seller,pago:S.list?S.list.map(x=>x.m+" "+bs(x.monto)).join(" + "):pays[0],pagos:S.list,delivery:Number($("dlv").value)||0,items:ks.map(k=>({producto:k,cantidad:cart[k]}))};
   if(editing){row.cliente=editing.cliente;delete row.fecha;queue({t:"upd",id:editing.id,row})}
   else{row.id=uid();row.creado=new Date().toISOString();queue({t:"ins",row})}
   const msg=(editing?"Cambios del cliente #"+row.cliente+" guardados":"Venta del cliente #"+row.cliente+" guardada");
-  editing=null;cart={};pay=null;$("dlv").value="";busy=false;
+  editing=null;cart={};pays=[];amt={};$("dlv").value="";busy=false;
   $("smsg").dataset.keep=msg+".";render();status();
   await load();
   if(outbox.length)$("smsg").dataset.keep=msg+" en este teléfono. Se envía sola cuando vuelva el internet.";
   renderSell()});
-$("dlv").addEventListener("input",renderSell);
+$("dlv").addEventListener("input",check);
+$("split").addEventListener("input",e=>{const m=e.target.dataset.pm;if(!m)return;amt[m]=e.target.value;check()});
+const norm=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
+  if(!q){hl=null;$("qm").textContent="";renderProd();return}
+  const w=q.split(" ");const m=list.find(k=>norm(k)===q)||list.find(k=>norm(k).startsWith(q))||list.find(k=>w.every(x=>norm(k).includes(x)));
+  $("qm").textContent=m?"":"No encontré ese producto.";const changed=m!==hl;hl=m||null;renderProd();
+  if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
+$("q").addEventListener("input",()=>find(false));
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(true);$("q").blur()}});
 $("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;render();load()});
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset.f)return;
   const k=t.dataset.k,f=t.dataset.f,v=t.value===""?null:Number(t.value);
