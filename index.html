@@ -378,7 +378,8 @@ function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter
   const w=q.split(" ");const m=list.find(k=>norm(k)===q)||list.find(k=>norm(k).startsWith(q))||list.find(k=>w.every(x=>norm(k).includes(x)));
   $("qm").textContent=m?"":"No encontré ese producto.";const changed=m!==hl;hl=m||null;renderProd();
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
-$("q").addEventListener("input",()=>find(false));
+$("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){find(false);return}
+  if(GROUPS.flatMap(g=>g[1]).some(k=>count[k]&&norm(k)===v)){find(true);$("q").blur()}});
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(true);$("q").blur()}});
 $("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;render();load()});
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset.f)return;
