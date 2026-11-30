@@ -416,7 +416,7 @@ const norm=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   if(!q){hl=null;$("qm").textContent="";renderProd();return}
   const w=q.split(" ");const m=list.find(k=>norm(k)===q)||list.find(k=>norm(k).startsWith(q))||list.find(k=>w.every(x=>norm(k).includes(x)));
-  $("qm").textContent=m?"":"No encontré ese producto.";$("sug").innerHTML="";const changed=m!==hl;hl=m||null;renderProd();clearTimeout(hlT);if(m)hlT=setTimeout(()=>{hl=null;renderProd()},2000);
+  $("qm").textContent=m?"":"No encontré ese producto.";$("sug").innerHTML="";const changed=m!==hl;hl=m||null;renderProd();clearTimeout(hlT);if(m)hlT=setTimeout(()=>{hl=null;renderProd()},1000);
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
 let hlT=null;
 $("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){$("sug").innerHTML="";find(false);return}
