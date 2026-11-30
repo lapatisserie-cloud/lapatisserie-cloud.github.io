@@ -172,7 +172,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
         <div class="pills" id="pays"></div>
         <div class="split" id="split"></div>
         <label class="field"><span>Delivery (Bs)</span><input id="dlv" type="number" inputmode="numeric" min="0" placeholder="0"></label>
-        <div class="total"><strong>Total</strong><span class="num" id="tot">0 Bs</span></div><p class="note" id="tasa" style="margin:-6px 0 10px;text-align:right"></p>
+        <div class="total"><strong>Total</strong><span class="num" id="tot">0 Bs</span></div><p class="note" id="tasa" style="margin:-6px 0 10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"></p>
         <button class="go" id="save" disabled>Guardar venta</button><button class="copy" id="cx" hidden style="width:100%;margin-top:8px">Cancelar edición</button>
         <p class="msg" id="smsg"></p>
       </aside>
@@ -345,7 +345,7 @@ function splitInfo(){const ks=Object.keys(cart);const t=ks.reduce((a,k)=>a+cart[
 function check(){const ks=Object.keys(cart),S=splitInfo();
   const onlyD=pays.length===1&&pays[0]==="Dólares";
   $("tot").textContent=onlyD&&tasa?usd(S.t/tasa.v):bs(S.t);
-  $("tasa").textContent=pays.includes("Dólares")?(tasa?"Tasa del Banco Central: "+tasa.v.toLocaleString("es-VE",{maximumFractionDigits:2})+" Bs por $"+(onlyD?" · "+bs(S.t):""):"Sin tasa del día todavía (hace falta internet)."):"";
+  $("tasa").innerHTML=pays.includes("Dólares")?(tasa?"<span>Tasa del Banco Central: "+tasa.v.toLocaleString("es-VE",{maximumFractionDigits:2})+" Bs</span>"+(onlyD?"<span>"+bs(S.t)+"</span>":""):"<span>Sin tasa del día todavía (hace falta internet).</span>"):"";
   $("save").disabled=busy||!ks.length||!seller||!pays.length||!!S.err||!editable();
   $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar el día de hoy.":ks.length&&(!seller||!pays.length)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pays.length?" y ":"")+(!pays.length?"forma de pago":"")+".":ks.length&&S.err?S.err:ks.length&&S.warn?S.warn:$("smsg").dataset.keep||"";
   $("smsg").style.color=editable()&&ks.length&&seller&&pays.length&&!S.err&&S.warn?"var(--warn)":""}
