@@ -117,16 +117,37 @@ header .top,header nav{position:relative;z-index:1}
 #tp tr.hl,#tp tr.hl td{background:light-dark(#efe4ff,#3a2366)}
 #tp tr.hl{outline:3px solid #7c3aed;outline-offset:-3px}#tp tr.hl td.pn{color:light-dark(#5b21b6,#d8c4ff)}
 .split{margin:0 0 8px}.split .field{margin:6px 0}.split .field span{min-width:7.5em}.split b{font-family:"Baloo 2";font-size:20px}
+/* NAVIDAD: para quitarlo, borrar este bloque y los div "snow", "luces" y el gorro */
+.snow{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-24px;color:#fff;font-style:normal;text-shadow:0 0 6px rgba(255,255,255,.8);animation:fall linear infinite,sway 3s ease-in-out infinite alternate}
+@keyframes fall{to{top:110%}}
+@keyframes sway{to{margin-left:18px}}
+.luces{position:relative;z-index:1;height:30px;margin:10px -4vw 0;display:flex;overflow:hidden;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='16'%3E%3Cpath d='M0 2 Q30 18 60 2' fill='none' stroke='%23ffe9b0' stroke-width='1.6' stroke-opacity='.8'/%3E%3C/svg%3E") 0 0/60px 16px repeat-x}
+.luces b{flex:none;width:10px;height:15px;margin:9px 25px 0;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;position:relative;animation:tw 2.4s ease-in-out infinite}
+.luces b::before{content:"";position:absolute;top:-4px;left:2px;width:6px;height:5px;border-radius:2px;background:#6b5a3a}
+.luces b:nth-child(4n+1){background:#ff3b4e;color:#ff3b4e}.luces b:nth-child(4n+2){background:#ffd23f;color:#ffd23f;animation-delay:-.6s}
+.luces b:nth-child(4n+3){background:#2fe08a;color:#2fe08a;animation-delay:-1.2s}.luces b:nth-child(4n){background:#7fd8ff;color:#7fd8ff;animation-delay:-1.8s}
+@keyframes tw{0%,100%{box-shadow:0 0 10px 3px currentColor;opacity:1}50%{box-shadow:0 0 2px 0 currentColor;opacity:.55}}
+.brand{position:relative}
+nav{padding:16px 0 0 8px;margin-top:0}
+nav button{position:relative}
+nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;top:-17px;width:38px;height:33px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 52'%3E%3Cpath d='M8 40 C12 18 26 4 44 6 C52 7 56 14 54 22 C50 16 44 14 40 18 C34 24 36 34 38 40 Z' fill='%23e0242f'/%3E%3Cpath d='M8 40 C12 22 22 12 34 10' fill='none' stroke='%23ff6a73' stroke-width='3' stroke-linecap='round' opacity='.6'/%3E%3Crect x='2' y='36' width='42' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='54' cy='24' r='6.5' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-24deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));pointer-events:none}
+.xm{font-size:.8em}
+.snow u{position:absolute;text-decoration:none;color:#ffe9a8;font-size:12px;text-shadow:0 0 8px #ffd23f;animation:star 3s ease-in-out infinite}
+@keyframes star{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.snow i{display:none}.luces b{animation:none;box-shadow:0 0 8px 2px currentColor}}
 @media(prefers-reduced-motion:reduce){.key:active{transform:none}}
 </style>
 </head>
 <body>
 <header>
+<div class="snow" aria-hidden="true"><i style="left:51%;font-size:12px;opacity:0.55;animation-duration:8s,4.1s;animation-delay:-3s,-2s">❆</i><i style="left:65%;font-size:6px;opacity:0.7;animation-duration:7s,2.7s;animation-delay:-13s,-0s">•</i><i style="left:71%;font-size:10px;opacity:0.95;animation-duration:7s,4.2s;animation-delay:-3s,-1s">❅</i><i style="left:8%;font-size:19px;opacity:0.95;animation-duration:7s,4.5s;animation-delay:-1s,-1s">❄</i><i style="left:19%;font-size:16px;opacity:0.55;animation-duration:16s,3.1s;animation-delay:-5s,-0s">❆</i><i style="left:82%;font-size:10px;opacity:0.7;animation-duration:12s,2.7s;animation-delay:-2s,-0s">•</i><i style="left:64%;font-size:6px;opacity:0.95;animation-duration:12s,3.4s;animation-delay:-14s,-2s">•</i><i style="left:24%;font-size:12px;opacity:0.7;animation-duration:8s,3.6s;animation-delay:-16s,-3s">❆</i><i style="left:37%;font-size:16px;opacity:0.55;animation-duration:8s,3.5s;animation-delay:-5s,-2s">❆</i><i style="left:54%;font-size:16px;opacity:0.55;animation-duration:8s,4.0s;animation-delay:-10s,-2s">❅</i><i style="left:77%;font-size:14px;opacity:0.95;animation-duration:16s,4.1s;animation-delay:-2s,-0s">❄</i><i style="left:90%;font-size:16px;opacity:0.55;animation-duration:7s,4.0s;animation-delay:-9s,-3s">❆</i><i style="left:86%;font-size:16px;opacity:0.85;animation-duration:7s,4.4s;animation-delay:-11s,-1s">❆</i><i style="left:64%;font-size:6px;opacity:0.55;animation-duration:10s,4.0s;animation-delay:-4s,-1s">•</i><i style="left:64%;font-size:8px;opacity:0.55;animation-duration:9s,3.4s;animation-delay:-8s,-1s">•</i><i style="left:36%;font-size:10px;opacity:0.95;animation-duration:12s,3.9s;animation-delay:-12s,-1s">•</i><i style="left:23%;font-size:10px;opacity:0.7;animation-duration:10s,3.8s;animation-delay:-0s,-3s">❅</i><i style="left:34%;font-size:6px;opacity:0.85;animation-duration:7s,2.8s;animation-delay:-11s,-2s">•</i><i style="left:80%;font-size:19px;opacity:0.55;animation-duration:14s,4.3s;animation-delay:-12s,-3s">❅</i><i style="left:14%;font-size:8px;opacity:0.95;animation-duration:13s,2.6s;animation-delay:-2s,-1s">•</i><i style="left:15%;font-size:6px;opacity:0.85;animation-duration:16s,2.6s;animation-delay:-0s,-1s">•</i><i style="left:47%;font-size:6px;opacity:0.55;animation-duration:8s,4.2s;animation-delay:-12s,-1s">•</i><i style="left:45%;font-size:14px;opacity:0.85;animation-duration:14s,2.7s;animation-delay:-15s,-3s">❄</i><i style="left:40%;font-size:8px;opacity:0.55;animation-duration:9s,2.7s;animation-delay:-10s,-2s">•</i><i style="left:21%;font-size:10px;opacity:0.55;animation-duration:10s,4.4s;animation-delay:-16s,-2s">•</i><i style="left:4%;font-size:19px;opacity:0.85;animation-duration:8s,3.9s;animation-delay:-8s,-2s">❅</i><i style="left:29%;font-size:14px;opacity:0.85;animation-duration:10s,3.7s;animation-delay:-6s,-1s">❅</i><i style="left:30%;font-size:10px;opacity:0.7;animation-duration:15s,3.5s;animation-delay:-0s,-0s">•</i><u style="left:40%;top:12%;animation-delay:-0s">✦</u><u style="left:72%;top:30%;animation-delay:-1s">✦</u><u style="left:88%;top:8%;animation-delay:-2s">✦</u><u style="left:55%;top:55%;animation-delay:-0.5s">✦</u><u style="left:22%;top:60%;animation-delay:-1.5s">✦</u></div>
 
   <div class="top">
-    <div class="brand"><img src="logo-192.png" alt="" class="logo"><div><h1>La Patisserie</h1><p class="sub">Control de ventas y producción</p></div></div>
+    <div class="brand"><img src="logo-192.png" alt="" class="logo"><div><h1>La Patisserie <span class="xm">🎄</span></h1></div></div>
     <label class="date"><span>Día</span><input type="date" id="day"></label>
   </div>
+  <div class="luces" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
   <nav role="tablist">
     <button role="tab" data-tab="v" aria-selected="true">Vender</button>
     <button role="tab" data-tab="p" aria-selected="false">Producción<span class="lg"> y conteo</span></button>
