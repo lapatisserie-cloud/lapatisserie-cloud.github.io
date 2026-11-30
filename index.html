@@ -113,6 +113,8 @@ header .top,header nav{position:relative;z-index:1}
 .sub{margin:2px 0 0;font-size:14px;color:#ffe1ea}
 .find{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:0 0 8px}
 .find input{width:100%;font:18px Inter,sans-serif;padding:12px 14px;border:2px solid #7c3aed;border-radius:14px;min-height:52px;background:var(--bg);color:var(--ink)}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.sug:empty{display:none}
+.sug button{font:600 15px Inter,sans-serif;border:2px solid #7c3aed;color:light-dark(#5b21b6,#d8c4ff);background:light-dark(#f5efff,#2a1a47);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
 .find p{margin:4px 0 0;font-size:14px;color:var(--warn);min-height:0}
 #tp tr.hl,#tp tr.hl td{background:light-dark(#efe4ff,#3a2366)}
 #tp tr.hl{outline:3px solid #7c3aed;outline-offset:-3px}#tp tr.hl td.pn{color:light-dark(#5b21b6,#d8c4ff)}
@@ -183,7 +185,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
 
   <section id="tp" hidden>
     <button class="sab" id="lock" style="margin:0 0 12px"></button>
-    <div class="find"><input id="q" type="search" placeholder="🔍 Buscar producto (ej. bandeja tradicional)" list="ql" autocomplete="off" enterkeyhint="search"><datalist id="ql"></datalist><p id="qm"></p></div>    <div class="scroll"><table>
+    <div class="find"><input id="q" type="search" placeholder="🔍 Buscar producto (ej. bandeja tradicional)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="sug" id="sug"></div><p id="qm"></p></div>    <div class="scroll"><table>
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Quedaron</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
     </table></div>
@@ -341,7 +343,6 @@ function badge(r){if(r.c==null)return "";const d=r.c-r.deb;return d<0?`<span cla
 const inp=(f,k,v)=>`<input data-f="${f}" data-k="${esc(k)}" type="number" inputmode="numeric" min="0" value="${v??""}" ${editable()&&(f==="contadas"||pin)?"":"disabled"}>`;
 function renderProd(){for(const k in memo)delete memo[k];$("lock").textContent=pin?"🔓 Desbloqueado · Bloquear":"🔒 Desbloquear producción y dañadas";
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
-  const ql=list.map(k=>`<option value="${esc(k)}">`).join("");if($("ql").dataset.v!==ql){$("ql").innerHTML=ql;$("ql").dataset.v=ql}
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
     const box=f=>`<button class="box${open[k]===f?" on":""}" data-t="${esc(k)}" data-tf="${f}"><span>${(f==="producidas"?r.e:f==="danadas"?r.g:r.c)??""}</span><i>${open[k]===f?"▲":"▼"}</i></button>`;
     let h=`<tr class="pr${hl===k?" hl":""}" data-row="${esc(k)}"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
@@ -366,6 +367,7 @@ function render(){renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidde
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(b.id==="rf"){load();return}
+  if(d.sg){$("q").value=d.sg;find(true);$("q").blur();return}
   if(b.id==="lock"){if(pin){lockNow();return}
     const p=prompt("Clave para anotar producción y dañadas:");if(!p)return;
     let ok=null;try{if(SB){const r=await SB.rpc("revisar_clave",{p_pin:p});if(!r.error)ok=r.data===true}}catch(e){}
@@ -400,10 +402,12 @@ const norm=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   if(!q){hl=null;$("qm").textContent="";renderProd();return}
   const w=q.split(" ");const m=list.find(k=>norm(k)===q)||list.find(k=>norm(k).startsWith(q))||list.find(k=>w.every(x=>norm(k).includes(x)));
-  $("qm").textContent=m?"":"No encontré ese producto.";const changed=m!==hl;hl=m||null;renderProd();
+  $("qm").textContent=m?"":"No encontré ese producto.";$("sug").innerHTML="";const changed=m!==hl;hl=m||null;renderProd();clearTimeout(hlT);if(m)hlT=setTimeout(()=>{hl=null;renderProd()},5000);
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
-$("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){find(false);return}
-  if(GROUPS.flatMap(g=>g[1]).some(k=>count[k]&&norm(k)===v)){find(true);$("q").blur()}});
+let hlT=null;
+$("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){$("sug").innerHTML="";find(false);return}
+  const w=v.split(" "),list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]&&w.every(x=>norm(k).includes(x)));
+  $("sug").innerHTML=list.slice(0,6).map(k=>`<button type="button" data-sg="${esc(k)}">${esc(k)}</button>`).join("")});
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(true);$("q").blur()}});
 $("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;render();load()});
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset.f)return;
