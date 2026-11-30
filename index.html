@@ -293,7 +293,7 @@ const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
 function renderSell(){
   $("sellers").innerHTML=SELL.map(s=>`<button class="pill" aria-pressed="${s===seller}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
   $("pays").innerHTML=PAYS.map(s=>`<button class="pill" aria-pressed="${pays.includes(s)}" data-p="${esc(s)}">${esc(s)}</button>`).join("");
-  $("split").innerHTML=pays.length>1?`<p class="note" style="margin:0">¿Cuánto pagó con cada uno? (en Bs) El último se calcula solo.</p>`+pays.map((m,i)=>i<pays.length-1?`<label class="field"><span>${esc(m)}</span><input data-pm="${esc(m)}" type="number" inputmode="numeric" min="0" placeholder="0" value="${amt[m]??""}"></label>`:`<div class="field"><span>${esc(m)}</span><b id="rest"></b></div>`).join(""):"";
+  $("split").innerHTML=pays.length>1?pays.map(m=>`<label class="field"><span>${esc(m)} (Bs)</span><input data-pm="${esc(m)}" type="number" inputmode="numeric" min="0" placeholder="0" value="${amt[m]??""}"></label>`).join(""):"";
   $("keys").innerHTML=GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>`<button class="key" data-k="${esc(k)}">${cart[k]?`<span class="q">${cart[k]}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`).join("")}</div></div>`).join("");
   const ks=Object.keys(cart);
   $("lines").innerHTML=ks.length?ks.map(k=>`<div class="line"><span>${esc(k)}</span><span class="stp"><button data-m="${esc(k)}" aria-label="Quitar uno">−</button><button data-a="${esc(k)}" aria-label="Agregar uno">+</button></span><span class="px">${cart[k]} × ${bs(price[k])}</span></div>`).join(""):`<p class="empty">Toca un producto para agregarlo.</p>`;
@@ -304,12 +304,13 @@ function renderSell(){
 }
 function splitInfo(){const ks=Object.keys(cart);const t=ks.reduce((a,k)=>a+cart[k]*(price[k]||0),0)+(Number($("dlv").value)||0);
   if(pays.length<2)return{t,err:"",list:null};
-  const first=pays.slice(0,-1),last=pays[pays.length-1];let sum=0,err="";
-  for(const m of first){const v=Number(amt[m]);if(!(v>0)){err=err||"Escribe cuánto pagó con "+m+".";continue}sum+=v}
-  const rest=t-sum;if(!err&&rest<=0)err="Los montos suman más que el total. Revísalos.";
-  return{t,err,rest,list:pays.map(m=>({m,monto:m===last?rest:Number(amt[m])||0}))}}
+  let sum=0,err="";
+  for(const m of pays){const v=Number(amt[m]);if(!(v>0)){err=err||"Escribe cuánto pagó con "+m+".";continue}sum+=v}
+  if(!err&&sum<t)err="Faltan "+bs(t-sum)+" para llegar al total.";
+  if(!err&&sum>t)err="Los montos pasan el total por "+bs(sum-t)+".";
+  return{t,err,list:pays.map(m=>({m,monto:Number(amt[m])||0}))}}
 function check(){const ks=Object.keys(cart),S=splitInfo();
-  $("tot").textContent=bs(S.t);if($("rest"))$("rest").textContent=S.list&&!S.err?bs(S.rest):"—";
+  $("tot").textContent=bs(S.t);
   $("save").disabled=busy||!ks.length||!seller||!pays.length||!!S.err||!editable();
   $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar el día de hoy.":ks.length&&(!seller||!pays.length)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pays.length?" y ":"")+(!pays.length?"forma de pago":"")+".":ks.length&&S.err?S.err:$("smsg").dataset.keep||""}
 function badge(r){if(r.c==null)return "";const d=r.c-r.deb;return d<0?`<span class="badge bad">Faltan ${-d}</span>`:d>0?`<span class="badge over">Sobran ${d}</span>`:`<span class="badge ok">Cuadra ✓</span>`}
@@ -355,7 +356,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(d.t){open[d.t]=open[d.t]===d.tf?null:d.tf;renderProd()}
   else if(d.o){let n=prompt("¿Qué sabor es?");if(!n)return;n=n.replace(/\|/g," ").trim().slice(0,30);if(!n)return;n=n.charAt(0).toUpperCase()+n.slice(1);
     if(!flavOf(day,d.o).includes(n)){if(d.of!=="contadas")queue({t:"prod",row:{fecha:day,clave:d.o+"|"+n,valor:0,pin,campo:d.of}});else queue({t:"cnt",row:{fecha:day,clave:d.o+"|"+n,[d.of]:0}})}renderProd();status();await flush();status()}
-  else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;amt={};if(Array.isArray(s.pagos)&&s.pagos.length){pays=s.pagos.map(x=>x.m);for(const x of s.pagos.slice(0,-1))amt[x.m]=Number(x.monto)}else pays=PAYS.includes(s.pago)?[s.pago]:[];$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
+  else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;amt={};if(Array.isArray(s.pagos)&&s.pagos.length){pays=s.pagos.map(x=>x.m);for(const x of s.pagos)amt[x.m]=Number(x.monto)}else pays=PAYS.includes(s.pago)?[s.pago]:[];$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
   else if(b.id==="cx"){editing=null;cart={};pays=[];amt={};$("dlv").value="";$("smsg").dataset.keep="";renderSell()}
 });
 $("save").addEventListener("click",async()=>{const ks=Object.keys(cart),S=splitInfo();if(!ks.length||!seller||!pays.length||S.err)return;
