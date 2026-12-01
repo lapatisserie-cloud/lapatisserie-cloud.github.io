@@ -563,7 +563,7 @@ $("pgo").addEventListener("click",async()=>{if(!pin){alert("La clave se bloqueó
   const add={};for(const r of pgRows)if(r.pick)add[r.pick]=(add[r.pick]||0)+r.n;
   for(const k in add){const cur=val(day,k,"producidas")||0;queue({t:"prod",row:{fecha:day,clave:k,valor:cur+add[k],pin,campo:"producidas"}})}
   const skip=pgRows.filter(r=>!r.pick).length;$("pg").hidden=true;renderProd();status();
-  alert("Anotado en Producidas: "+Object.keys(add).length+(Object.keys(add).length==1?" producto.":" productos.")+(skip?"\n"+skip+(skip==1?" línea no se anotó.":" líneas no se anotaron."):""));
+  const uds=Object.values(add).reduce((x,y)=>x+y,0),nl=Object.keys(add).length;alert("Anotado en Producidas: "+uds+(uds==1?" unidad":" unidades")+" ("+nl+(nl==1?" línea)":" líneas)")+".\n\n"+Object.entries(add).map(([k,v])=>"+"+v+" "+lineName(k)).join("\n")+(skip?"\n\n"+skip+(skip==1?" línea no se anotó.":" líneas no se anotaron."):""));
   await flush();status()});
 addEventListener("scroll",()=>{$("arriba").hidden=scrollY<500},{passive:true});
 $("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){$("sug").innerHTML="";find(false);return}
