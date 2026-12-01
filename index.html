@@ -474,7 +474,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
   if(d.mk){if(!mesaOk){alert("Primero hay que crear la tabla mesas en Supabase.");return}addOpen=true;addM(selM,d.mk,1);return}
   if(d.mp){addM(selM,d.mp,1);return}
   if(d.mn){addM(selM,d.mn,-1);return}
-  if(d.mv){const k="v"+d.mv;if(!open[k]){open[k]=1;renderMesas();setTimeout(()=>{delete open[k];renderMesas()},4000)}else{delete open[k];setM(d.mv,[])}return}
+  if(d.mv){const k="v"+d.mv;if(!open[k]){open[k]=1;renderMesas();setTimeout(()=>{delete open[k];renderMesas()},4000)}else{delete open[k];selM=null;addOpen=false;setM(d.mv,[])}return}
   if(d.mc){const it=mItems(d.mc);if(!it.length)return;editing=null;cart={};for(const i of it)cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);cobM=d.mc;pays=[];amt={};autoUsd=true;$("dlv").value="";$("smsg").dataset.keep="Elige la forma de pago y toca Guardar venta.";showTab("v");$("tkt").scrollIntoView({behavior:"smooth"});return}
   if(d.chs){$("sellers").scrollIntoView({behavior:"smooth",block:"center"});return}
   if(d.pin){pinS=seller;try{localStorage.setItem("pt_seller",seller)}catch(e){}renderSell();return}
