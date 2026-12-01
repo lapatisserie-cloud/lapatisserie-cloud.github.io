@@ -528,17 +528,29 @@ function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter
   $("qm").textContent=m?"":"No encontré ese producto.";$("sug").innerHTML="";const changed=m!==hl;hl=m||null;renderProd();clearTimeout(hlT);if(m)hlT=setTimeout(()=>{hl=null;renderProd()},1000);
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
 let hlT=null;
-const sing=x=>norm(x).replace(/[()]/g,"").split(" ").filter(w=>w&&w!=="de"&&w!=="con").map(w=>w.length>3?w.replace(/(es|s)$/,""):w);
-function cands(){const out=[];for(const k of GROUPS.flatMap(g=>g[1]).filter(k=>count[k])){if(FLAV[k])for(const x of flavOf(day,k))out.push({key:k+"|"+x,label:k+" · "+x,names:[sing(x),sing(k+" "+x)]});else out.push({key:k,label:k,names:[sing(k)]})}return out}
+const STOP=new Set(["de","con","la","el","las","los","y","torta","tortas","kg","kilo","kilos"]);
+const ALIAS=[[/\bgalack\b/g,"galak"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
+const tk=x=>{let t=norm(x).replace(/[()]/g," ").replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)(kg|k)\b/g,"$1 kg");for(const [a,b] of ALIAS)t=t.replace(a,b);
+  return t.split(" ").filter(w=>w&&!STOP.has(w)).map(w=>w==="3"?"tres":w.length>3?w.replace(/(es|s)$/,"").replace(/e$/,""):w)};
+const sing=tk;
+function cands(){const out=[];for(const k of GROUPS.flatMap(g=>g[1]).filter(k=>count[k])){if(FLAV[k])for(const x of flavOf(day,k))out.push({key:k+"|"+x,label:k+" · "+x,P:tk(k),F:tk(x)});else out.push({key:k,label:k,P:tk(k),F:[]})}return out}
+function score(c,w){const all=c.P.concat(c.F);if(!w.every(t=>all.includes(t)))return null;
+  if(c.F.length&&!c.F.some(t=>w.includes(t)))return null;
+  let sc=c.F.length?c.F.filter(t=>!w.includes(t)).length:c.P.filter(t=>!w.includes(t)).length;
+  const num=w.some(t=>/^\d/.test(t)),shape=w.some(t=>["redonda","rectangular","mini","helada"].includes(t));
+  if(c.P.some(t=>/^\d/.test(t))&&!num&&!c.P.includes("2.5"))sc+=.5;
+  if(!shape){if(c.P.includes("rectangular"))sc+=.3;if(c.P.includes("mini"))sc+=.6;if(c.P.includes("helada"))sc+=1}
+  return sc}
 let pgRows=[];
 function parsePg(){const C=cands();pgRows=[];
-  for(const raw of $("pgt").value.split(/\n/)){const l=raw.trim();if(!l)continue;
+  for(const raw of $("pgt").value.split(/\n/)){const l=raw.replace(/[:=*•\-–]+/g," ").replace(/\b[xX]\s*(?=\d)|(?<=\d)\s*[xX]\b/g," ").replace(/\s+/g," ").trim();if(!l)continue;
     let m=l.match(/^\+?\s*(\d+)\s+(.+)$/)||l.match(/^(.+?)\s+\+?\s*(\d+)$/);if(!m){pgRows.push({raw:l,n:null,opts:[]});continue}
     let n,name;if(/^\d+$/.test(m[1])){n=+m[1];name=m[2]}else{n=+m[2];name=m[1]}
-    const w=sing(name),j=w.join(" ");
-    let opts=C.filter(c=>c.names.some(x=>x.join(" ")===j));
-    if(!opts.length)opts=C.filter(c=>c.names.some(x=>x.length&&x.every(t=>w.includes(t))||w.every(t=>x.includes(t))));
-    pgRows.push({raw:l,n,opts,pick:opts.length===1?opts[0].key:""})}
+    const w=tk(name);
+    let sc=C.map(c=>({...c,s:score(c,w)})).filter(c=>c.s!=null).sort((a,b)=>a.s-b.s);
+    if(!sc.length)sc=C.filter(c=>c.P.concat(c.F).some(t=>w.includes(t))&&c.F.some(t=>w.includes(t))).map(c=>({...c,s:9}));
+    const best=sc.length&&(sc.length===1||sc[0].s<sc[1].s)?sc[0]:null;
+    pgRows.push({raw:l,n,opts:best?[best]:sc.slice(0,12),pick:best?best.key:""})}
   $("pgl").innerHTML=pgRows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${r.n!=null?"+"+r.n:""}</b> ${esc(r.raw.replace(/^\+?\s*\d+\s+/,""))}<br>`+(r.n==null||!r.opts.length?`<span style="color:var(--warn)">No entendí esta línea, no se anota.</span>`:r.opts.length===1?`<span style="color:var(--mint)">→ ${esc(r.opts[0].label)}</span>`:`<select data-pgi="${i}" style="font:16px Inter,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--rasp);max-width:100%"><option value="">¿Dónde va?</option>${r.opts.map(o=>`<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("")}</select>`)+`</div>`).join("");
   pgOk()}
 function pgOk(){$("pgo").disabled=!pgRows.some(r=>r.pick)}
