@@ -529,7 +529,7 @@ function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
 let hlT=null;
 const STOP=new Set(["de","con","la","el","las","los","y","torta","tortas","kg","kilo","kilos"]);
-const ALIAS=[[/\bgalack\b/g,"galak"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
+const ALIAS=[[/\bchoco ?choco\b/g,"chocolate"],[/\bgalack\b/g,"galak"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
 const tk=x=>{let t=norm(x).replace(/[()]/g," ").replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)(kg|k)\b/g,"$1 kg");for(const [a,b] of ALIAS)t=t.replace(a,b);
   return t.split(" ").filter(w=>w&&!STOP.has(w)).map(w=>w==="3"?"tres":w.length>3?w.replace(/(es|s)$/,"").replace(/e$/,""):w)};
 const sing=tk;
@@ -539,6 +539,7 @@ function score(c,w){const all=c.P.concat(c.F);if(!w.every(t=>all.includes(t)))re
   let sc=c.F.length?c.F.filter(t=>!w.includes(t)).length:c.P.filter(t=>!w.includes(t)).length;
   const num=w.some(t=>/^\d/.test(t)),shape=w.some(t=>["redonda","rectangular","mini","helada"].includes(t));
   if(c.P.some(t=>/^\d/.test(t))&&!num&&!c.P.includes("2.5"))sc+=.5;
+  if(!shape&&!num&&(c.P.includes("redonda")||c.P.includes("rectangular")||c.P.includes("mini")))sc+=.5;
   if(!shape){if(c.P.includes("rectangular"))sc+=.3;if(c.P.includes("mini"))sc+=.6;if(c.P.includes("helada"))sc+=1}
   return sc}
 let pgRows=[];
