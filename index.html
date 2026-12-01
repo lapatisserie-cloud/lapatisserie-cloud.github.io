@@ -367,7 +367,7 @@ const memo={};
 function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(x=>x<d).sort().pop();
   let ayer=0;if(prev){const pr=rowFor(prev,k);ayer=pr.c!=null?pr.c:pr.deb}
-  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0);let c=counted(d,k);if(c==null&&d<ve())c=0;
+  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0);let c=counted(d,k);if(c!=null&&c<0)c=0;if(c==null&&d<ve())c=0;
   return memo[key]={ayer,e,g,v,deb,c}}
 const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
 
@@ -517,7 +517,7 @@ $("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(true);$("q").blur()}});
 $("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;cobM=null;render();load()});
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset.f)return;
-  const k=t.dataset.k,f=t.dataset.f,v=t.value===""?null:Number(t.value);
+  const k=t.dataset.k,f=t.dataset.f,v=t.value===""?null:Math.max(0,Number(t.value)||0);
   if(f==="producidas"||f==="danadas"){if(!pin){renderProd();return}queue({t:"prod",row:{fecha:day,clave:k,valor:v,pin,campo:f}})}
   else queue({t:"cnt",row:{fecha:day,clave:k,[f]:v}});
   renderProd();status();await flush();status()});
