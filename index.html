@@ -367,7 +367,7 @@ const memo={};
 function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(x=>x<d).sort().pop();
   let ayer=0;if(prev){const pr=rowFor(prev,k);ayer=pr.c!=null?pr.c:pr.deb}
-  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0),c=counted(d,k);
+  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0);let c=counted(d,k);if(c==null&&d<ve())c=0;
   return memo[key]={ayer,e,g,v,deb,c}}
 const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
 
