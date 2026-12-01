@@ -94,7 +94,7 @@ td input{width:4.2em;font:16px Inter,sans-serif;padding:6px;border:1px solid var
 .copy{font:600 15px Inter,sans-serif;border:2px solid var(--rasp);color:var(--rasp);background:transparent;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
 @media(max-width:760px){.sell{grid-template-columns:minmax(0,1fr)}.ticket{position:static}.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
-nav .lg{display:none}nav{gap:2px}nav button{flex:1 1 0;padding:12px 6px;font-size:15px}
+nav .lg{display:none}nav{gap:2px}nav button{flex:1 1 0;padding:12px 4px;font-size:14px}
 #tp table,#tp tbody{display:block}#tp thead{display:none}
 #tp tr.pr{align-items:end;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 0;border-bottom:2px solid var(--line)}
 #tp tr.pr td{border:0;padding:0;text-align:left;white-space:normal}
@@ -139,6 +139,22 @@ nav{padding:16px 0 0 8px;margin-top:0}
 nav button{position:relative}
 nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;top:-17px;width:38px;height:33px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 52'%3E%3Cpath d='M8 40 C12 18 26 4 44 6 C52 7 56 14 54 22 C50 16 44 14 40 18 C34 24 36 34 38 40 Z' fill='%23e0242f'/%3E%3Cpath d='M8 40 C12 22 22 12 34 10' fill='none' stroke='%23ff6a73' stroke-width='3' stroke-linecap='round' opacity='.6'/%3E%3Crect x='2' y='36' width='42' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='54' cy='24' r='6.5' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-24deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));pointer-events:none}
 .xm{font-size:.8em}
+/* MESAS */
+.mwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.mcard{background:var(--bg);border-radius:22px;box-shadow:0 4px 18px rgba(0,0,0,.08);overflow:hidden;border:1px solid var(--line)}
+.mch{background:#f8dbe3;color:#2b2326;padding:12px 16px;font:800 19px "Baloo 2",sans-serif}
+.mcb{padding:12px}
+.plano{display:block;width:100%;height:auto;border-radius:6px}
+.plano [data-mesa]{cursor:pointer}
+.mhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}
+.mhd h2{margin:0;font:800 26px "Baloo 2",sans-serif}
+.est{border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;background:#eee;color:#555;white-space:nowrap}.est.ab{background:#2ea862;color:#fff}
+.msub{display:flex;justify-content:space-between;background:#f8dbe3;color:#2b2326;border-radius:14px;padding:10px 14px;margin:12px 0;font-weight:800;font-size:18px}
+.mbt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mbt button{border-radius:14px;padding:12px;min-height:52px;font:700 16px Inter,sans-serif;border:2px solid #3b3336;background:var(--bg);color:var(--ink);cursor:pointer}
+.mbt button.k{background:#3b3336;color:#fff}.mbt button:disabled{opacity:.45}
+.minfo{text-align:center;font-size:13px;color:#7a6461;background:#fbe9ee;border-radius:10px;padding:8px;margin:10px 0 0}
+@media(max-width:760px){.mwrap{grid-template-columns:minmax(0,1fr)}}
 .snow u{position:absolute;text-decoration:none;color:#ffe9a8;font-size:12px;text-shadow:0 0 8px #ffd23f;animation:star 3s ease-in-out infinite}
 @keyframes star{0%,100%{opacity:.25}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.snow u{animation:none}.luces b{animation:none;box-shadow:0 0 8px 2px currentColor}}
@@ -156,6 +172,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
   <div class="luces" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
   <nav role="tablist">
     <button role="tab" data-tab="v" aria-selected="true">Vender</button>
+    <button role="tab" data-tab="m" aria-selected="false" id="mtab">Mesas</button>
     <button role="tab" data-tab="p" aria-selected="false">Producción<span class="lg"> y conteo</span></button>
     <button role="tab" data-tab="r" aria-selected="false">Resumen<span class="lg"> del día</span></button>
   </nav>
@@ -185,6 +202,14 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
     <div class="list">
       <h2 style="margin:0 0 4px;font-size:22px">Ventas del día</h2>
       <div id="sales"></div>
+    </div>
+  </section>
+
+  <section id="tm" hidden>
+    <p class="note" id="mnote"></p>
+    <div class="mwrap">
+      <div><div><svg class="plano" id="plano" viewBox="0 0 820 600" role="group" aria-label="Mapa del local"></svg></div></div>
+      <div class="mcard"><div class="mch">🧾 Detalle de la mesa</div><div class="mcb" id="mpan"></div></div>
     </div>
   </section>
 
@@ -220,10 +245,27 @@ const GROUPS=[["Tortas",["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta re
 ["Bandejas y heladas",["Bandeja tradicional","Bandeja especial","Bandeja premium","Bandeja panqué","Torta helada","Torta helada premium"]],
 ["Postres",["Mil hojas","Trufas","Fresas con crema","Pie de limón","Pie de parchita","Cheesecake","Quesillo","Alfajores","Pan de jamón"]],
 ["Extras y bebidas",["Caja","Caja grande","Topper sencillo","Topper doble","Malta","Refresco botella","Agua","Refresco 1.5L","Refresco 2L","Maní","Chupeta","Gomitas"]]];
-const FLAV={"Bandeja tradicional":["3 Leches","Chocooreo","Chocochoco","Arequipe","Galak"],"Bandeja especial":["Chocobrownie","Vainilla Fresa","Tres Leches Fresa","Parchita","Melocotón","Selva Negra","Tiramisú","Beso de Ángel","Snicker","Pingüinito","Naranja","Ponche de Crema","Vainilla Coco","Frambuesa","Samba","Brigadeiro","Oreo Max"],"Bandeja premium":["Pistacho","Ferrero Rocher","Chocopirulín"],"Torta helada":["Naranja","Frambuesa","Pingüino","Snicker","Parchita","Vainilla Fresa"],"Torta helada premium":["Ferrero","Pistacho","Pirulín"]};
+const FLAV={"Bandeja tradicional":["3 Leches","Chocooreo","Chocochoco","Arequipe","Galak"],"Bandeja especial":["Chocobrownie","Vainilla Fresa","Tres Leches Fresa","Parchita","Melocotón","Selva Negra","Tiramisú","Beso de Ángel","Snicker","Pingüinito","Naranja","Ponche de Crema","Vainilla Coco","Frambuesa","Samba","Brigadeiro","Almendras","Oreo Max"],"Bandeja premium":["Pistacho","Ferrero Rocher","Chocopirulín"],"Torta helada":["Naranja","Frambuesa","Pingüino","Snicker","Parchita","Vainilla Fresa"],"Torta helada premium":["Ferrero","Pistacho","Pirulín"]};
 for(const k of ["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"])FLAV[k]=["Chocolate","Chocolate (vainilla)","Oreo","Oreo (vainilla)","Galak","Arequipe"];
 const OTROS=new Set(["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg","Bandeja tradicional","Bandeja especial","Bandeja premium"]);
 const flavOf=(d,k)=>{const base=FLAV[k]||[];const extra=Object.keys(cnt[d]||{}).filter(c=>c.startsWith(k+"|")).map(c=>c.slice(k.length+1)).filter(x=>!base.includes(x));return base.concat(extra)};
+const MESAS=[{id:"6",n:"Barra",t:"b"},{id:"2",n:"Mesa 2",t:"r",x:470,y:64,k:1.15},{id:"3",n:"Mesa 3",t:"r",x:650,y:64,k:1.15},{id:"4",n:"Mesa 4",t:"s",x:470,y:248,k:1.15},{id:"5",n:"Mesa 5",t:"s",x:650,y:248,k:1.15},{id:"1",n:"Mesa 1",t:"r",x:745,y:505,k:.95}];
+const GREEN="#2ea862",DARK="#f3e2c7";
+const flor=(x,y)=>`<path d="M${x-3} ${y} h6 l1 -10 h-8z" fill="#fff"/><circle cx="${x-4}" cy="${y-13}" r="4" fill="#f27a99"/><circle cx="${x+4}" cy="${y-13}" r="4" fill="#f27a99"/><circle cx="${x}" cy="${y-17}" r="4" fill="#f9b6c6"/>`;
+function svgMesa(m,oc,tot){const c=oc?GREEN:DARK,amt=t=>`<text x="0" y="${t}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${esc(tot)}</text>`;
+  if(m.t==="r")return `<g transform="translate(${m.x} ${m.y}) scale(${m.k||1})"><rect x="-60" y="-35" width="120" height="85" fill="transparent"/><path d="M-48 -8 q-10 30 4 46 h12 q-6 -18 -2 -40z" fill="#d9c4a6"/><path d="M48 -8 q10 30 -4 46 h-12 q6 -18 2 -40z" fill="#d9c4a6"/><ellipse cx="0" cy="0" rx="36" ry="24" fill="${c}" stroke="${oc?"#22894f":"#d4b48c"}" stroke-width="2"/><rect x="-4" y="20" width="8" height="24" fill="${c}" stroke="${oc?"#22894f":"#d4b48c"}" stroke-width="2"/><rect x="-16" y="42" width="32" height="5" rx="2" fill="${c}" stroke="${oc?"#22894f":"#d4b48c"}" stroke-width="2"/>${oc?amt(6):flor(0,-2)}</g>`;
+  if(m.t==="s")return `<g transform="translate(${m.x} ${m.y}) scale(${m.k||1})"><rect x="-66" y="-64" width="132" height="110" fill="transparent"/><rect x="-22" y="-62" width="44" height="26" rx="10" fill="#d9c4a6"/><path d="M-62 -24 q-8 32 6 54 h12 q-6 -20 -2 -50z" fill="#d9c4a6"/><path d="M62 -24 q8 32 -6 54 h-12 q6 -20 2 -50z" fill="#d9c4a6"/><rect x="-38" y="-44" width="76" height="72" rx="6" fill="${c}" stroke="${oc?"#22894f":"#d4b48c"}" stroke-width="2"/><rect x="-34" y="26" width="7" height="18" fill="${c}" stroke="${oc?"#22894f":"#d4b48c"}" stroke-width="2"/><rect x="27" y="26" width="7" height="18" fill="${c}" stroke="${oc?"#22894f":"#d4b48c"}" stroke-width="2"/>${oc?amt(-2):flor(0,-10)}</g>`;
+  return `<g><rect x="5" y="80" width="295" height="140" fill="transparent"/>${[50,120,190,260].map(x=>`<g transform="translate(${x} 112)"><rect x="-3" y="8" width="6" height="26" fill="#8a8a8a"/><rect x="-14" y="30" width="28" height="4" rx="2" fill="#8a8a8a"/><ellipse cx="0" cy="6" rx="20" ry="11" fill="#c97b8c"/><ellipse cx="0" cy="3" rx="20" ry="9" fill="#e39aab"/></g>`).join("")}<rect x="12" y="212" width="284" height="16" rx="8" fill="url(#glow)"/><rect x="5" y="160" width="295" height="56" rx="0" fill="${oc?GREEN:"url(#wood)"}"/>${oc?`<text x="152" y="195" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${esc(tot)}</text>`:`<rect x="10" y="164" width="286" height="14" rx="5" fill="#b98a62" opacity=".5"/>`}</g>`}
+const LBL={"6":[152,250,100],"2":[470,146,100],"3":[650,146,100],"4":[470,324,100],"5":[650,324,100],"1":[745,572,100]};
+const cake=(x,y)=>`<rect x="${x-9}" y="${y-6}" width="18" height="10" rx="2" fill="#f4d9a8"/><rect x="${x-9}" y="${y-8}" width="18" height="4" rx="2" fill="#fff"/><circle cx="${x}" cy="${y-10}" r="3" fill="#e44"/>`;
+const PLANO_FIJO=`<defs><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87650"/><stop offset=".5" stop-color="#8e5f3d"/><stop offset="1" stop-color="#74492c"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="820" height="600" fill="#faf4ef"/><path d="M5 5 H815 V380 M815 470 V595 H560 M440 595 H5 V5" fill="none" stroke="#8e5f3d" stroke-width="10"/><path d="M806 470 A90 90 0 0 0 716 380" fill="none" stroke="#3b3336" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="300" y="160" width="54" height="250" rx="4" fill="#eceef0" stroke="#b9bec4" stroke-width="4"/><text x="327" y="285" font-size="20" font-weight="700" fill="#2b2326" transform="rotate(-90 327 285)" text-anchor="middle">Nevera</text>
+<rect x="310" y="446" width="350" height="18" rx="9" fill="url(#glow)"/><rect x="300" y="410" width="370" height="40" fill="url(#wood)"/><rect x="390" y="380" width="240" height="40" rx="8" fill="#eef1f4" stroke="#aab" stroke-width="2"/><text x="510" y="372" font-size="20" font-weight="700" text-anchor="middle" fill="#2b2326">Vitrina</text>${[430,470,510,550,590].map(x=>cake(x,406)).join("")}<rect x="630" y="410" width="40" height="176" fill="url(#wood)"/><g transform="translate(120 500)"><rect x="-8" y="52" width="16" height="14" fill="#8b5a3c"/><path d="M-24 66 h48 l-6 18 h-36z" fill="#fff" stroke="#e5ddd6" stroke-width="2"/><path d="M0 -40 L-26 0 h12 L-34 28 h14 L-44 56 h88 L20 28 h14 L14 0 h12z" fill="#2f8f57"/><path d="M0 -52 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ffd23f"/><circle cx="-8" cy="-6" r="4" fill="#e6455a"/><circle cx="10" cy="12" r="4" fill="#ffd23f"/><circle cx="-16" cy="24" r="4" fill="#f7a8c0"/><circle cx="14" cy="38" r="4" fill="#e6455a"/><circle cx="-24" cy="48" r="4" fill="#ffd23f"/><circle cx="26" cy="50" r="4" fill="#f7a8c0"/><circle cx="2" cy="44" r="4" fill="#7fd8ff"/></g>`;
+const BAR=["6","6b","6c","6d"],isB=id=>BAR.includes(id),ALLM=["1","2","3","4","5"].concat(BAR);
+const mName=id=>isB(id)?"Barra · cuenta "+(BAR.indexOf(id)+1):(MESAS.find(m=>m.id===id)||{}).n||("Mesa "+id);
+const barOc=()=>BAR.filter(id=>mItems(id).length);
+let addOpen=false,mesas={},srvMesas=lsGet0("pt_mesas",{}),mesaOk=lsGet0("pt_mesaok",true),selM=null,cobM=null;
+function lsGet0(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 const SELL=["Ari","Angel","Marlene","Sofía","Paola"],PAYS=["Efectivo","Dólares","Biopago","Pago móvil"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -251,7 +293,9 @@ const calcTotal=r=>(r.items||[]).reduce((a,i)=>a+(price[i.producto]||0)*Number(i
 function applyLocal(){
   const map=new Map(srvSales.map(x=>[x.id,{...x}]));
   const c=JSON.parse(JSON.stringify(srvCnt));
+  mesas=JSON.parse(JSON.stringify(srvMesas));
   for(const op of outbox){
+    if(op.t==="mesa"){mesas[op.row.mesa]={...op.row,pend:true};continue}
     if(op.t==="ins"){if(!map.has(op.row.id))map.set(op.row.id,{...op.row,anulada:false,cambios:[],total:calcTotal(op.row),pend:true})}
     else if(op.t==="upd"){const x=map.get(op.id);if(x){Object.assign(x,op.row);x.total=calcTotal(x);x.pend=true}}
     else if(op.t==="cnt"){const d=(c[op.row.fecha]=c[op.row.fecha]||{});d[op.row.clave]={...(d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave}),...op.row,pend:true}}
@@ -260,6 +304,7 @@ function applyLocal(){
   sales=[...map.values()].sort((a,b)=>String(a.creado||"").localeCompare(String(b.creado||"")));cnt=c;
 }
 function queue(op){
+  if(op.t==="mesa")outbox=outbox.filter(o=>!(o.t==="mesa"&&o.row.mesa===op.row.mesa));
   if(op.t==="prod")outbox=outbox.filter(o=>!(o.t==="prod"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave&&(o.row.campo||"producidas")===(op.row.campo||"producidas")));
   if(op.t==="cnt"){const i=outbox.findIndex(o=>o.t==="cnt"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave);if(i>=0){op={t:"cnt",row:{...outbox[i].row,...op.row}};outbox.splice(i,1)}}
   outbox.push(op);saveOB();applyLocal();
@@ -270,6 +315,7 @@ async function flush(){
     try{
       if(op.t==="ins")r=await SB.from("ventas").insert(op.row);
       else if(op.t==="upd")r=await SB.from("ventas").update(op.row).eq("id",op.id);
+      else if(op.t==="mesa")r=await SB.from("mesas").upsert(op.row);
       else if(op.t==="prod")r=await SB.rpc(op.row.campo==="danadas"?"poner_danadas":"poner_producidas",{p_fecha:op.row.fecha,p_clave:op.row.clave,p_valor:op.row.valor,p_pin:op.row.pin});
       else{const row={fecha:op.row.fecha,clave:op.row.clave};for(const f of ["contadas"])if(f in op.row)row[f]=op.row[f];r=await SB.from("conteo").upsert(row)}
     }catch(e){break}
@@ -281,6 +327,7 @@ async function flush(){
   }}finally{flushing=false}
 }
 function toSrv(op){
+  if(op.t==="mesa"){srvMesas[op.row.mesa]=op.row;lsSet("pt_mesas",srvMesas);return}
   if(op.t==="ins"){if(!srvSales.some(x=>x.id===op.row.id))srvSales.push({...op.row,anulada:false,cambios:[],total:calcTotal(op.row)})}
   else if(op.t==="upd"){const x=srvSales.find(x=>x.id===op.id);if(x){Object.assign(x,op.row);x.total=calcTotal(x)}}
   else{const d=(srvCnt[op.row.fecha]=srvCnt[op.row.fecha]||{});const cur=d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave};
@@ -309,6 +356,9 @@ async function load(){
   }catch(e){
     const cc=lsGet(CACHE_KEY,null);if(cc&&!srvSales.length)useData(cc.p,cc.v,cc.c);online=false;
   }
+  if(SB&&online){try{const m=await SB.from("mesas").select("*");
+    if(m.error){if(!isNet(m.error))mesaOk=false}else{mesaOk=true;srvMesas={};for(const x of m.data)srvMesas[x.mesa]=x;lsSet("pt_mesas",srvMesas)}
+    lsSet("pt_mesaok",mesaOk)}catch(e){}}
   first=false;applyLocal();status();render();
 }
 function useData(p,v,c){price={};count={};for(const x of p){price[x.producto]=Number(x.precio);count[x.producto]=x.se_cuenta}
@@ -324,7 +374,7 @@ const memo={};
 function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(x=>x<d).sort().pop();
   let ayer=0;if(prev){const pr=rowFor(prev,k);ayer=pr.c!=null?pr.c:pr.deb}
-  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0),c=counted(d,k);
+  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0);let c=counted(d,k);if(c!=null&&c<0)c=0;if(c==null&&d<ve())c=0;
   return memo[key]={ayer,e,g,v,deb,c}}
 const pk=k=>k.split("|")[0],sk=k=>k.includes("|")?k.slice(k.indexOf("|")+1):null;
 const lineName=k=>sk(k)?pk(k)+" · "+sk(k):k;
@@ -345,11 +395,11 @@ function renderSell(){
   $("split").innerHTML=pays.length>1||pays.includes("Dólares")?pays.map(m=>`<label class="field"><span>${esc(m)} ${m==="Dólares"?"($)":"(Bs)"}</span><input data-pm="${esc(m)}" type="number" inputmode="numeric" min="0" placeholder="0" value="${amt[m]??""}"></label>`).join(""):"";
   $("keys").innerHTML=GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>`<button class="key" data-k="${esc(k)}">${(q=>q?`<span class="q">${q}</span>`:"")(Object.keys(cart).filter(c=>pk(c)===k).reduce((a,c)=>a+cart[c],0))}${esc(k)}<small>${bs(price[k])}</small></button>`).join("")}</div></div>`).join("");
   const ks=Object.keys(cart);
-  $("lines").innerHTML=ks.length?ks.map(k=>`<div class="line"><span>${esc(lineName(k))}</span><span class="stp"><button data-m="${esc(k)}" aria-label="Quitar uno">−</button><button data-a="${esc(k)}" aria-label="Agregar uno">+</button></span><span class="px">${cart[k]} × ${bs(price[pk(k)])}</span></div>`).join(""):`<p class="empty">Toca un producto para agregarlo.</p>`;
-  $("tkt").textContent=editing?"Editando cliente #"+editing.cliente:"Cliente #"+nextClient();$("save").textContent=editing?"Guardar cambios":"Guardar venta";$("cx").hidden=!editing;
+  $("lines").innerHTML=ks.length?ks.map(k=>`<div class="line"><span>${esc(k)}</span><span class="stp"><button data-m="${esc(k)}" aria-label="Quitar uno">−</button><button data-a="${esc(k)}" aria-label="Agregar uno">+</button></span><span class="px">${cart[k]} × ${bs(price[k])}</span></div>`).join(""):`<p class="empty">Toca un producto para agregarlo.</p>`;
+  $("tkt").textContent=editing?"Editando cliente #"+editing.cliente:cobM?"Cobrando "+mName(cobM)+" · cliente #"+nextClient():"Cliente #"+nextClient();$("save").textContent=editing?"Guardar cambios":cobM?"Guardar venta y liberar la mesa":"Guardar venta";$("cx").hidden=!editing&&!cobM;$("cx").textContent=cobM?"Todavía no pagan (volver a Mesas)":"Cancelar edición";
   check();
   const ds=daySales(day).slice().sort((a,b)=>(b.cliente||0)-(a.cliente||0));
-  $("sales").innerHTML=ds.length?ds.map(s=>`<div class="sale" style="${s.anulada?"opacity:.5;text-decoration:line-through":""}"><span class="n">#${esc(s.cliente)}</span><span>${(s.items||[]).map(i=>esc(i.cantidad+" "+i.producto+(i.sabor?" ("+i.sabor+")":""))).join(", ")}<div class="meta">${esc(s.vendedora)} · ${esc(s.pago)}${(r=>r?` · <span style="color:var(--warn)">faltaron ${bs(r)}</span>`:"")(parts(s).reduce((a,x)=>a+Number(x.rebaja||0),0))}${Number(s.delivery)?" · delivery "+bs(s.delivery):""}${s.anulada?" · ANULADA":""}${s.pend?" · <b>PENDIENTE DE ENVIAR</b>":""}${(s.cambios||[]).length?" · EDITADA":""}</div>${(s.cambios||[]).map(c=>`<div class="meta">Antes: ${(c.items||[]).map(i=>esc(i.cantidad+" "+i.producto+(i.sabor?" ("+i.sabor+")":""))).join(", ")} · ${esc(c.pago)} · ${bs(c.total)}</div>`).join("")}</span><span class="px">${parts(s).every(x=>x.m==="Dólares")&&parts(s)[0].usd!=null?usd(parts(s).reduce((a,x)=>a+Number(x.usd||0),0)):bs(s.total)}</span>${!s.anulada&&editable()?`<span class="stp" style="flex-direction:column"><button class="del" data-e="${esc(s.id)}" style="color:var(--rasp)">Editar</button><button class="del" data-d="${esc(s.id)}">${open["x"+s.id]?"¿Seguro?":"Anular"}</button></span>`:"<span></span>"}</div>`).join(""):`<p class="empty">Todavía no hay ventas este día.</p>`;
+  $("sales").innerHTML=ds.length?ds.map(s=>`<div class="sale" style="${s.anulada?"opacity:.5;text-decoration:line-through":""}"><span class="n">#${esc(s.cliente)}</span><span>${(s.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")}<div class="meta">${s.mesa?esc(s.mesa)+" · ":""}${esc(s.vendedora)} · ${esc(s.pago)}${(r=>r?` · <span style="color:var(--warn)">faltaron ${bs(r)}</span>`:"")(parts(s).reduce((a,x)=>a+Number(x.rebaja||0),0))}${Number(s.delivery)?" · delivery "+bs(s.delivery):""}${s.anulada?" · ANULADA":""}${s.pend?" · <b>PENDIENTE DE ENVIAR</b>":""}${(s.cambios||[]).length?" · EDITADA":""}</div>${(s.cambios||[]).map(c=>`<div class="meta">Antes: ${(c.items||[]).map(i=>esc(i.cantidad+" "+i.producto)).join(", ")} · ${esc(c.pago)} · ${bs(c.total)}</div>`).join("")}</span><span class="px">${parts(s).every(x=>x.m==="Dólares")&&parts(s)[0].usd!=null?usd(parts(s).reduce((a,x)=>a+Number(x.usd||0),0)):bs(s.total)}</span>${!s.anulada&&editable()?`<span class="stp" style="flex-direction:column"><button class="del" data-e="${esc(s.id)}" style="color:var(--rasp)">Editar</button><button class="del" data-d="${esc(s.id)}">${open["x"+s.id]?"¿Seguro?":"Anular"}</button></span>`:"<span></span>"}</div>`).join(""):`<p class="empty">Todavía no hay ventas este día.</p>`;
 }
 function splitInfo(){const ks=Object.keys(cart);const t=ks.reduce((a,k)=>a+cart[k]*(price[pk(k)]||0),0)+(Number($("dlv").value)||0);
   const dol=pays.includes("Dólares");
@@ -394,9 +444,35 @@ function renderSab(){
   $("sabt").textContent="Lo que quedó anoche ("+pd.split("-").reverse().slice(0,2).join("/")+")";
   $("sabq").innerHTML=Object.keys(FLAV).map(k=>{const vals=flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]);const tot=counted(pd,k)||0;
     return `<div class="sq"><div class="sqh"><b>${esc(k)}</b><span>Total: <b>${tot}</b></span></div><div class="sql">${vals.map(([x,v])=>`<span class="sqi">${esc(x)} <b>${v==null?0:v}</b></span>`).join("")}</div></div>`}).join("")}
-function render(){renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}}
+const mItems=id=>((mesas[id]||{}).items||[]).filter(i=>Number(i.cantidad)>0);
+const mTot=id=>mItems(id).reduce((a,i)=>a+(price[i.producto]||0)*Number(i.cantidad),0);
+const hora=t=>{try{return new Date(t).toLocaleTimeString("es-VE",{hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
+function setM(id,items){const cur=mesas[id]||{},was=((cur.items)||[]).length>0;
+  queue({t:"mesa",row:{mesa:id,items,abierta:items.length?(was&&cur.abierta?cur.abierta:new Date().toISOString()):null,actualizado:new Date().toISOString()}});
+  render();status();flush().then(()=>{status()})}
+function addM(id,k,n){const it=mItems(id).map(i=>({...i}));const x=it.find(i=>i.producto===k);if(x)x.cantidad=Number(x.cantidad)+n;else if(n>0)it.push({producto:k,cantidad:n});setM(id,it.filter(i=>i.cantidad>0))}
+function renderMesas(){
+  $("mnote").innerHTML=mesaOk?"":'<span style="color:var(--warn)"><b>Falta un paso:</b> crear la tabla "mesas" en Supabase. Hasta entonces esta pestaña no guarda nada.</span>';
+  $("plano").innerHTML=PLANO_FIJO+MESAS.map(m=>{const b=m.id==="6",bo=b?barOc():[],oc=b?bo.length>0:mItems(m.id).length>0,[lx,ly,lw]=LBL[m.id],sel=b?isB(selM):selM===m.id;
+    const tot=b?bs(bo.reduce((a,id)=>a+mTot(id),0))+(bo.length>1?" · "+bo.length+" cuentas":""):bs(mTot(m.id));
+    return `<g data-mesa="${m.id}" role="button" aria-label="${esc(m.n)}${oc?", ocupada":", libre"}">${svgMesa(m,oc,tot)}<rect x="${lx-lw/2}" y="${ly-18}" width="${lw}" height="32" rx="12" fill="${oc?GREEN:sel?"#a8436a":"#f8dbe3"}" ${sel&&oc?'stroke="#a8436a" stroke-width="4"':""}/><text x="${lx}" y="${ly+5}" text-anchor="middle" font-size="20" font-weight="800" fill="${oc||sel?"#fff":"#2b2326"}">${esc(m.n)}</text></g>`}).join("");
+  const occ=ALLM.filter(id=>mItems(id).length),n=occ.length;$("mtab").textContent=n?"Mesas ("+n+")":"Mesas";
+  if(!selM){$("mpan").innerHTML=`<p class="empty" style="margin:0">Toca en el mapa la mesa donde se sentó el cliente.</p>`+(n?`<p class="lbl" style="margin-top:12px">Ocupadas ahora</p>`+occ.map(id=>`<div class="line"><button class="tog" data-${isB(id)?"cta":"mesa"}="${id}">${esc(mName(id))}</button><span style="font-size:13px;color:var(--mute)">desde ${esc(hora(mesas[id].abierta))}</span><span class="px">${bs(mTot(id))}</span></div>`).join(""):"");return}
+  const it=mItems(selM),M=mesas[selM]||{},showK=addOpen||!it.length;
+  const bo=barOc(),cts=isB(selM)?BAR.filter(id=>bo.includes(id)||id===selM):[];
+  $("mpan").innerHTML=(isB(selM)?`<div class="mhd"><h2>Barra</h2></div><p class="note" style="margin:0 0 6px">Si se sientan personas que pagan aparte, abre otra cuenta.</p><div class="pills">${cts.map(id=>`<button class="pill" aria-pressed="${id===selM}" data-cta="${id}">Cuenta ${BAR.indexOf(id)+1}${mItems(id).length?" · "+bs(mTot(id)):""}</button>`).join("")}${BAR.some(id=>!cts.includes(id))&&mItems(selM).length?`<button class="pill" data-newc="1">+ Otra cuenta</button>`:""}</div>`:"")+`<div class="mhd"><h2${isB(selM)?' style="font-size:20px"':""}>${esc(isB(selM)?"Cuenta "+(BAR.indexOf(selM)+1):mName(selM))}</h2><span class="est${it.length?" ab":""}">${it.length?"● Ocupada":"○ Libre"}</span></div>
+    <p class="note" style="margin:0 0 8px">${it.length?"Desde las "+esc(hora(M.abierta))+(M.pend?" · <b>pendiente de enviar</b>":""):"Todavía no han pedido nada."} · <button class="tog" data-mesa="">Cerrar</button></p>
+    ${it.map(i=>`<div class="line"><span>${esc(i.producto)}</span><span class="stp"><button data-mn="${esc(i.producto)}" aria-label="Quitar uno">−</button><button data-mp="${esc(i.producto)}" aria-label="Agregar uno">+</button></span><span class="px">${i.cantidad} × ${bs(price[i.producto])}</span></div>`).join("")}
+    <div class="msub"><span>Subtotal</span><span>${bs(mTot(selM))}</span></div>
+    <div class="mbt"><button data-madd="1">${showK&&it.length?"Listo":"⊕ Agregar productos"}</button><button class="k" data-mc="${selM}" ${it.length?"":"disabled"}>Cobrar</button></div>
+    <p class="minfo">ⓘ La forma de pago se elige al cobrar.</p>
+    ${it.length?`<button class="del" data-mv="${selM}" style="width:100%;margin-top:10px">${open["v"+selM]?"¿Seguro? Toca otra vez para vaciar":(isB(selM)?"Vaciar esta cuenta (error)":"Vaciar mesa (se fueron / fue un error)")}</button>`:""}
+    ${showK?`<p class="lbl" style="margin-top:16px">Toca lo que piden</p>`+GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>{const q=(it.find(i=>i.producto===k)||{}).cantidad;return `<button class="key" data-mk="${esc(k)}">${q?`<span class="q">${q}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`}).join("")}</div></div>`).join(""):""}`}
+function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r"])$("t"+x).hidden=x!==t;render()}
+function render(){renderMesasSafe();renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}}
+function renderMesasSafe(){try{renderMesas()}catch(e){}}
 
-document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+document.addEventListener("click",async e=>{const b=e.target.closest("button,g[data-mesa]");if(!b)return;const d=b.dataset;
   if(b.id==="rf"){load();return}
   if(b.id==="arriba"){scrollTo({top:0,behavior:"smooth"});return}
   if(d.sg){$("q").value=d.sg;find(true);$("q").blur();return}
@@ -406,7 +482,16 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
     if(ok===false){alert("Clave incorrecta.");return}
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
-  if(d.tab){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));for(const t of["v","p","r"])$("t"+t).hidden=t!==d.tab;render();return}
+  if(d.tab){showTab(d.tab);return}
+  if(d.madd){addOpen=!addOpen;renderMesas();return}
+  if(d.cta){addOpen=false;selM=d.cta;renderMesas();if(innerWidth<=760)$("mpan").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(d.newc){selM=BAR.find(id=>!mItems(id).length);addOpen=true;renderMesas();return}
+  if(d.mesa!==undefined){addOpen=false;selM=d.mesa==="6"?(barOc()[0]||"6"):d.mesa||null;renderMesas();if(selM&&innerWidth<=760)$("mpan").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(d.mk){if(!mesaOk){alert("Primero hay que crear la tabla mesas en Supabase.");return}addOpen=true;addM(selM,d.mk,1);return}
+  if(d.mp){addM(selM,d.mp,1);return}
+  if(d.mn){addM(selM,d.mn,-1);return}
+  if(d.mv){const k="v"+d.mv;if(!open[k]){open[k]=1;renderMesas();setTimeout(()=>{delete open[k];renderMesas()},4000)}else{delete open[k];selM=null;addOpen=false;setM(d.mv,[])}return}
+  if(d.mc){const it=mItems(d.mc);if(!it.length)return;editing=null;cart={};for(const i of it)cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);cobM=d.mc;pays=[];amt={};autoUsd=true;$("dlv").value="";$("smsg").dataset.keep="Elige la forma de pago y toca Guardar venta.";showTab("v");$("tkt").scrollIntoView({behavior:"smooth"});return}
   if(d.chs){$("sellers").scrollIntoView({behavior:"smooth",block:"center"});return}
   if(d.pin){pinS=seller;try{localStorage.setItem("pt_seller",seller)}catch(e){}renderSell();return}
   if(d.s){seller=d.s;if(pinS&&pinS!==seller){pinS=null;try{localStorage.removeItem("pt_seller")}catch(e){}}renderSell()}else if(d.p){if(pays.includes(d.p)){pays=pays.filter(x=>x!==d.p);delete amt[d.p]}else pays.push(d.p);if(d.p==="Dólares")autoUsd=true;renderSell()}
@@ -418,16 +503,18 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(d.t){open[d.t]=open[d.t]===d.tf?null:d.tf;renderProd()}
   else if(d.o){let n=prompt("¿Qué sabor es?");if(!n)return;n=n.replace(/\|/g," ").trim().slice(0,30);if(!n)return;n=n.charAt(0).toUpperCase()+n.slice(1);
     if(!flavOf(day,d.o).includes(n)){if(d.of!=="contadas")queue({t:"prod",row:{fecha:day,clave:d.o+"|"+n,valor:0,pin,campo:d.of}});else queue({t:"cnt",row:{fecha:day,clave:d.o+"|"+n,[d.of]:0}})}renderProd();status();await flush();status()}
-  else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;editing=s;cart={};for(const i of s.items||[]){const c=i.producto+(i.sabor?"|"+i.sabor:"");cart[c]=(cart[c]||0)+Number(i.cantidad)}seller=s.vendedora;amt={};autoUsd=false;if(Array.isArray(s.pagos)&&s.pagos.length){pays=s.pagos.map(x=>x.m);for(const x of s.pagos)amt[x.m]=Number(x.usd??x.monto)}else pays=PAYS.includes(s.pago)?[s.pago]:[];$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
-  else if(b.id==="cx"){editing=null;cart={};pays=[];amt={};autoUsd=true;$("dlv").value="";$("smsg").dataset.keep="";renderSell()}
+  else if(d.e){const s=sales.find(x=>x.id===d.e);if(!s)return;cobM=null;editing=s;cart={};for(const i of s.items||[])cart[i.producto]=(cart[i.producto]||0)+Number(i.cantidad);seller=s.vendedora;amt={};autoUsd=false;if(Array.isArray(s.pagos)&&s.pagos.length){pays=s.pagos.map(x=>x.m);for(const x of s.pagos)amt[x.m]=Number(x.usd??x.monto)}else pays=PAYS.includes(s.pago)?[s.pago]:[];$("dlv").value=Number(s.delivery)||"";$("smsg").dataset.keep="Cambia lo que haga falta y toca Guardar cambios.";renderSell();$("tkt").scrollIntoView({behavior:"smooth"})}
+  else if(b.id==="cx"){const wasM=cobM;editing=null;cobM=null;cart={};pays=[];amt={};autoUsd=true;$("dlv").value="";$("smsg").dataset.keep="";if(wasM){selM=wasM;showTab("m")}else renderSell()}
 });
 $("save").addEventListener("click",async()=>{const ks=Object.keys(cart),S=splitInfo();if(!ks.length||!seller||!pays.length||S.err)return;
   busy=true;renderSell();
-  const row={fecha:day,cliente:nextClient(),vendedora:seller,pago:S.list?(S.list.length===1&&S.list[0].m==="Dólares"?"Dólares "+usd(S.list[0].usd):S.list.map(x=>x.m==="Dólares"?"Dólares "+usd(x.usd):x.m+" "+bs(x.monto)).join(" + ")):pays[0],pagos:S.list,delivery:Number($("dlv").value)||0,items:ks.map(k=>sk(k)?{producto:pk(k),cantidad:cart[k],sabor:sk(k)}:{producto:k,cantidad:cart[k]})};
+  const row={fecha:day,cliente:nextClient(),vendedora:seller,pago:S.list?(S.list.length===1&&S.list[0].m==="Dólares"?"Dólares "+usd(S.list[0].usd):S.list.map(x=>x.m==="Dólares"?"Dólares "+usd(x.usd):x.m+" "+bs(x.monto)).join(" + ")):pays[0],pagos:S.list,delivery:Number($("dlv").value)||0,items:ks.map(k=>({producto:k,cantidad:cart[k]}))};
+  const pagaM=!editing&&cobM?cobM:null;if(pagaM&&mesaOk)row.mesa=mName(pagaM);
   if(editing){row.cliente=editing.cliente;delete row.fecha;queue({t:"upd",id:editing.id,row})}
   else{row.id=uid();row.creado=new Date().toISOString();queue({t:"ins",row})}
-  const msg=(editing?"Cambios del cliente #"+row.cliente+" guardados":"Venta del cliente #"+row.cliente+" guardada");
-  editing=null;cart={};pays=[];amt={};autoUsd=true;$("dlv").value="";busy=false;
+  if(pagaM){queue({t:"mesa",row:{mesa:pagaM,items:[],abierta:null,actualizado:new Date().toISOString()}});if(selM===pagaM)selM=null}
+  const msg=(editing?"Cambios del cliente #"+row.cliente+" guardados":pagaM?"Venta de "+mName(pagaM)+" (cliente #"+row.cliente+") guardada y la mesa quedó libre":"Venta del cliente #"+row.cliente+" guardada");
+  editing=null;cobM=null;cart={};pays=[];amt={};autoUsd=true;$("dlv").value="";busy=false;
   $("smsg").dataset.keep=msg+".";render();status();
   await load();
   if(outbox.length)$("smsg").dataset.keep=msg+" en este teléfono. Se envía sola cuando vuelva el internet.";
@@ -470,9 +557,9 @@ $("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").
   const w=v.split(" "),list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]&&w.every(x=>norm(k).includes(x)));
   $("sug").innerHTML=list.slice(0,6).map(k=>`<button type="button" data-sg="${esc(k)}">${esc(k)}</button>`).join("")});
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(true);$("q").blur()}});
-$("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;render();load()});
+$("day").addEventListener("change",e=>{day=e.target.value||ve();cart={};editing=null;cobM=null;render();load()});
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset.f)return;
-  const k=t.dataset.k,f=t.dataset.f,v=t.value===""?null:Number(t.value);
+  const k=t.dataset.k,f=t.dataset.f,v=t.value===""?null:Math.max(0,Number(t.value)||0);
   if(f==="producidas"||f==="danadas"){if(!pin){renderProd();return}queue({t:"prod",row:{fecha:day,clave:k,valor:v,pin,campo:f}})}
   else queue({t:"cnt",row:{fecha:day,clave:k,[f]:v}});
   renderProd();status();await flush();status()});
