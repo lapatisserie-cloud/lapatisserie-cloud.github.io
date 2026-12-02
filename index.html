@@ -246,7 +246,7 @@ const GROUPS=[["Tortas",["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta re
 ["Postres",["Mil hojas","Trufas","Fresas con crema","Pie de limón","Pie de parchita","Cheesecake","Quesillo","Alfajores","Pan de jamón"]],
 ["Extras y bebidas",["Caja","Caja grande","Topper sencillo","Topper doble","Malta","Refresco botella","Agua","Refresco 1.5L","Refresco 2L","Maní","Chupeta","Gomitas"]]];
 const FLAV={"Bandeja tradicional":["3 Leches","Chocooreo","Chocochoco","Arequipe","Galak"],"Bandeja especial":["Chocobrownie","Vainilla Fresa","Tres Leches Fresa","Parchita","Melocotón","Selva Negra","Tiramisú","Beso de Ángel","Snicker","Pingüinito","Naranja","Ponche de Crema","Vainilla Coco","Frambuesa","Samba","Brigadeiro","Almendras","Oreo Max"],"Bandeja premium":["Pistacho","Ferrero Rocher","Chocopirulín"],"Torta helada":["Naranja","Frambuesa","Pingüino","Snicker","Parchita","Vainilla Fresa"],"Torta helada premium":["Ferrero","Pistacho","Pirulín"]};
-for(const k of ["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"])FLAV[k]=["Chocolate","Chocolate (vainilla)","Oreo","Oreo (vainilla)","Galak","Arequipe"];
+for(const k of ["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg"])FLAV[k]=["Chocolate","Chocolate (vainilla)","Oreo","Oreo (vainilla)","Galak","Galak (vainilla)","Arequipe"];
 const OTROS=new Set(["Torta redonda 2.5 kg","Torta redonda 3.5 kg","Torta redonda 4.5 kg","Torta redonda 5.5 kg","Torta rectangular 2.5 kg","Torta rectangular 3.5 kg","Torta rectangular 4.5 kg","Torta rectangular 5.5 kg","Torta mini mini 1.8 kg","Bandeja tradicional","Bandeja especial","Bandeja premium"]);
 const flavOf=(d,k)=>{const base=FLAV[k]||[];const extra=Object.keys(cnt[d]||{}).filter(c=>c.startsWith(k+"|")).map(c=>c.slice(k.length+1)).filter(x=>!base.includes(x));return base.concat(extra)};
 const MESAS=[{id:"6",n:"Barra",t:"b"},{id:"2",n:"Mesa 2",t:"r",x:470,y:64,k:1.15},{id:"3",n:"Mesa 3",t:"r",x:650,y:64,k:1.15},{id:"4",n:"Mesa 4",t:"s",x:470,y:248,k:1.15},{id:"5",n:"Mesa 5",t:"s",x:650,y:248,k:1.15},{id:"1",n:"Mesa 1",t:"r",x:745,y:505,k:.95}];
@@ -297,6 +297,7 @@ function applyLocal(){
   mesas=JSON.parse(JSON.stringify(srvMesas));
   for(const op of outbox){
     if(op.t==="mesa"){mesas[op.row.mesa]={...op.row,pend:true};continue}
+    if(op.t==="qs"){if(c[op.row.fecha])delete c[op.row.fecha][op.row.clave];continue}
     if(op.t==="ins"){if(!map.has(op.row.id))map.set(op.row.id,{...op.row,anulada:false,cambios:[],total:calcTotal(op.row),pend:true})}
     else if(op.t==="upd"){const x=map.get(op.id);if(x){Object.assign(x,op.row);x.total=calcTotal(x);x.pend=true}}
     else if(op.t==="cnt"){const d=(c[op.row.fecha]=c[op.row.fecha]||{});d[op.row.clave]={...(d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave}),...op.row,pend:true}}
@@ -306,6 +307,7 @@ function applyLocal(){
 }
 function queue(op){
   if(op.t==="mesa")outbox=outbox.filter(o=>!(o.t==="mesa"&&o.row.mesa===op.row.mesa));
+  if(op.t==="qs")outbox=outbox.filter(o=>!((o.t==="cnt"||o.t==="prod")&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave));
   if(op.t==="prod")outbox=outbox.filter(o=>!(o.t==="prod"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave&&(o.row.campo||"producidas")===(op.row.campo||"producidas")));
   if(op.t==="cnt"){const i=outbox.findIndex(o=>o.t==="cnt"&&o.row.fecha===op.row.fecha&&o.row.clave===op.row.clave);if(i>=0){op={t:"cnt",row:{...outbox[i].row,...op.row}};outbox.splice(i,1)}}
   outbox.push(op);saveOB();applyLocal();
@@ -317,6 +319,7 @@ async function flush(){
       if(op.t==="ins")r=await SB.from("ventas").insert(op.row);
       else if(op.t==="upd")r=await SB.from("ventas").update(op.row).eq("id",op.id);
       else if(op.t==="mesa")r=await SB.from("mesas").upsert(op.row);
+      else if(op.t==="qs")r=await SB.rpc("quitar_sabor",{p_fecha:op.row.fecha,p_clave:op.row.clave});
       else if(op.t==="prod")r=await SB.rpc(op.row.campo==="danadas"?"poner_danadas":"poner_producidas",{p_fecha:op.row.fecha,p_clave:op.row.clave,p_valor:op.row.valor,p_pin:op.row.pin});
       else{const row={fecha:op.row.fecha,clave:op.row.clave};for(const f of ["contadas"])if(f in op.row)row[f]=op.row[f];r=await SB.from("conteo").upsert(row)}
     }catch(e){break}
@@ -329,6 +332,7 @@ async function flush(){
 }
 function toSrv(op){
   if(op.t==="mesa"){srvMesas[op.row.mesa]=op.row;lsSet("pt_mesas",srvMesas);return}
+  if(op.t==="qs"){if(srvCnt[op.row.fecha])delete srvCnt[op.row.fecha][op.row.clave];return}
   if(op.t==="ins"){if(!srvSales.some(x=>x.id===op.row.id))srvSales.push({...op.row,anulada:false,cambios:[],total:calcTotal(op.row)})}
   else if(op.t==="upd"){const x=srvSales.find(x=>x.id===op.id);if(x){Object.assign(x,op.row);x.total=calcTotal(x)}}
   else{const d=(srvCnt[op.row.fecha]=srvCnt[op.row.fecha]||{});const cur=d[op.row.clave]||{fecha:op.row.fecha,clave:op.row.clave};
@@ -430,7 +434,7 @@ function renderProd(){for(const k in memo)delete memo[k];for(const k in fmemo)de
     let h=`<tr class="pr${hl===k?" hl":""}" data-row="${esc(k)}"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
     if(fl&&open[k]){const f=open[k];
       h+=`<tr class="flav fh"><td class="pn" colspan="8">${f==="producidas"?"Producidas por sabor":f==="danadas"?"Dañadas por sabor":"Quedaron por sabor"}${f!=="contadas"&&!pin?" · desbloquea para escribir":""}</td></tr>`;
-      h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}</td><td colspan="5" class="hz"></td><td data-l="${f==="producidas"?"Producidas":f==="danadas"?"Dañadas":"Quedaron"}">${inp(f,k+"|"+x,val(day,k+"|"+x,f))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()&&(f==="contadas"||pin)?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" data-of="${f}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");}
+      h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}${!(FLAV[k]||[]).includes(x)&&editable()&&(f==="contadas"||pin)?` <button data-qs="${esc(k+"|"+x)}" aria-label="Quitar sabor ${esc(x)}" style="margin-left:8px;width:30px;height:30px;border-radius:50%;border:2px solid var(--warn);background:transparent;color:var(--warn);font:700 14px Inter,sans-serif;cursor:pointer;vertical-align:middle">✕</button>`:""}</td><td colspan="5" class="hz"></td><td data-l="${f==="producidas"?"Producidas":f==="danadas"?"Dañadas":"Quedaron"}">${inp(f,k+"|"+x,val(day,k+"|"+x,f))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()&&(f==="contadas"||pin)?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" data-of="${f}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");}
     return h}).join("")}
 function totals(ds){const all=ds.flatMap(parts);const by=p=>all.filter(x=>x.m===p).reduce((a,x)=>a+Number((p==="Dólares"?x.usd:x.monto)||0),0);const dl=ds.reduce((a,s)=>a+Number(s.delivery||0),0);return{by,dl,ventas:all.filter(x=>x.m!=="Dólares").reduce((a,x)=>a+Number(x.monto||0),0)-dl,reb:all.reduce((a,x)=>a+Number(x.rebaja||0),0),un:ds.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cantidad||0),0),0)}}
 function renderSum(){const ds=live(day),T=totals(ds);
@@ -487,6 +491,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
   if(d.sc){const t=d.sc==="*"?Object.values(sabTxt).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
+  if(d.qs){const cl=d.qs,x=cl.slice(cl.indexOf("|")+1),r=(cnt[day]||{})[cl]||{};
+    if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
+    if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
+    queue({t:"qs",row:{fecha:day,clave:cl}});renderProd();status();await flush();status();return}
   if(d.tab){showTab(d.tab);return}
   if(d.madd){addOpen=!addOpen;renderMesas();return}
   if(d.cta){addOpen=false;selM=d.cta;renderMesas();if(innerWidth<=760)$("mpan").scrollIntoView({behavior:"smooth",block:"start"});return}
