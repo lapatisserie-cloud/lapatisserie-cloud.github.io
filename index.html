@@ -482,9 +482,10 @@ function renderVenc(){const L=vencidos();
   $("venc").innerHTML=`<div class="sq" style="border:2px solid ${L.some(v=>v.age>=3)?"var(--warn)":L.length?"#e0a800":"var(--line)"}"><div class="sqh"><b style="font:700 20px 'Baloo 2',sans-serif;color:var(--warn)">⚠️ Por vencer</b>${L.length?`<span><button class="tog" data-sc="venc">📋 Copiar</button></span>`:""}</div>`+
     (L.length?L.map(v=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:15px">${v.age>=3?"🔴":"🟡"} <b>${esc(v.k.replace("Torta ",""))}${v.x?" · "+esc(v.x):""}</b> — ${v.n} ${v.d?"del "+fdia(v.d)+" <span style=\"color:var(--mute)\">("+v.age+" días)</span>":"de hace más de 10 días"}</div>`).join(""):`<p class="empty" style="margin:0">Todo fresco ✓ (nada con 2 días o más).</p>`)+
     `<p class="note" style="margin:8px 0 0">🟡 2 días · 🔴 3 días o más. Supone que se vende primero lo más viejo.</p></div>`}
-function vBadge(k){if(!count[k]||GROUPS[3][1].includes(k))return "";const ls=FLAV[k]?flavOf(day,k).flatMap(x=>lotes(k,x)):lotes(k,null);
-  const r=ls.filter(l=>l.age>=3).reduce((a,l)=>a+l.n,0),y=ls.filter(l=>l.age==2).reduce((a,l)=>a+l.n,0);
-  return (r?` <span class="badge bad">🔴 ${r} de 3+ días</span>`:"")+(y?` <span class="badge over">🟡 ${y} de 2 días</span>`:"")}
+function vBadge(k){if(!count[k]||GROUPS[3][1].includes(k))return "";
+  const subs=FLAV[k]?flavOf(day,k).map(x=>[x,lotes(k,x)]):[[null,lotes(k,null)]],out=[];
+  for(const [x,ls] of subs)for(const l of ls)if(l.age>=2)out.push(`<span class="badge ${l.age>=3?"bad":"over"}" style="margin:2px 4px 0 0">${l.age>=3?"🔴":"🟡"} ${x?esc(x)+" ":""}${l.n} del ${fdia(l.d)}</span>`);
+  return out.length?`<div style="margin-top:4px">${out.join("")}</div>`:""}
 let sabTxt={};
 function renderSab(){try{renderVenc()}catch(e){}
   const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);const pd=d0.toISOString().slice(0,10);
