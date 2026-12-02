@@ -583,7 +583,11 @@ async function encSave(){if(!pin){alert("Vuelve a poner la clave.");return}
   const L=encMsgs.filter(x=>(x.fecha||day)===encDay);if(!L.length)return;
   const vals={"Encargos|N":L.length,"Encargos|Bs":Math.round(L.reduce((a,x)=>a+x.total,0)-L.reduce((a,x)=>a+(x.debe||0),0)),"Encargos|Caja":L.filter(x=>x.caja==="Caja").length,"Encargos|Caja grande":L.filter(x=>x.caja==="Caja grande").length,"Encargos|Debe":Math.round(L.reduce((a,x)=>a+(x.debe||0),0))};
   for(const k in vals)queue({t:"prod",row:{fecha:encDay,clave:k,valor:vals[k],pin,campo:"producidas"}});
-  render();status();alert("Guardado el "+fdia(encDay)+": "+L.length+" encargos, "+bs(vals["Encargos|Bs"])+".");await flush();status();renderEnc()}
+  const corto=x=>{const sz=(x.prod.match(/\d\.\d/)||[""])[0];return (sz+" "+(x.sabor==="(sin sabor)"?"":x.sabor.toLowerCase())+(/rectangular/.test(x.prod)?" rect":/mini/.test(x.prod)?" mini":"")).replace(/\s+/g," ").trim()};
+  const cnt2={};for(const x of L){const k=corto(x);cnt2[k]=(cnt2[k]||0)+1}
+  const lista=Object.entries(cnt2).map(([k,n])=>"• "+(n>1?n+"× ":"")+k).join("\n");
+  const cj=[vals["Encargos|Caja"]?vals["Encargos|Caja"]+(vals["Encargos|Caja"]>1?" pequeñas":" pequeña"):"",vals["Encargos|Caja grande"]?vals["Encargos|Caja grande"]+(vals["Encargos|Caja grande"]>1?" grandes":" grande"):""].filter(Boolean).join(", ");
+  render();status();alert("Guardado el "+fdia(encDay)+": "+L.length+(L.length==1?" encargo, ":" encargos, ")+bs(vals["Encargos|Bs"])+".\n\n"+lista+(cj?"\nCajas: "+cj:""));await flush();status();renderEnc()}
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button,g[data-mesa]");if(!b)return;const d=b.dataset;
   if(b.id==="rf"){load();return}
