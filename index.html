@@ -231,7 +231,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><label class="copy" style="display:inline-flex;align-items:center">📎 Subir chat exportado<input type="file" id="efile" accept=".zip,.txt,text/plain,application/zip" hidden></label><button class="copy" id="eclr">Borrar</button></div>
       <textarea id="etxt" rows="5" placeholder="Fecha: viernes 4&#10;Sabor: oreo&#10;Tamaño: 2.5kg&#10;Forma de pago: con caja" style="width:100%;font:16px Inter,sans-serif;padding:10px;border:2px solid var(--rasp);border-radius:12px;background:var(--bg);color:var(--ink)"></textarea>
       <p class="msg" id="emsg"></p>
-      <label class="field" id="edlab" hidden><span><b>¿De qué día?</b></span><input type="date" id="edate"></label>
+      <div class="field" id="edlab" hidden style="flex-wrap:nowrap;gap:6px"><label for="edate" style="white-space:nowrap;font-size:15px"><b>¿Qué día?</b></label><input type="date" id="edate" style="width:auto;flex:1 1 auto;min-width:0"><button id="ebus" style="flex:none;font:700 14px Inter,sans-serif;background:#2ea862;color:#fff;border:0;border-radius:10px;padding:0 12px;min-height:40px;cursor:pointer">Buscar</button></div>
       <div class="pills" id="edays"></div>
       <div id="eres"></div>
       <h2 style="font-size:20px;margin:24px 0 8px">Encargos guardados</h2><div id="ehist"></div>
@@ -549,7 +549,7 @@ const fdia=d=>d.split("-").reverse().slice(0,2).join("/");
 function renderEnc(){const ok=!!pin;$("elock").hidden=ok;$("ebody").hidden=!ok;if(!ok)return;
   const fd=[...new Set(encMsgs.map(x=>x.fecha||day))].sort();
   $("edlab").hidden=!encMsgs.length;if(encDay)$("edate").value=encDay;
-  $("edays").innerHTML=fd.length>1?fd.slice().reverse().map(d=>`<button class="pill" data-ed="${d}" aria-pressed="${d===encDay}">${fdia(d)} (${encMsgs.filter(x=>(x.fecha||day)===d).length})</button>`).join(""):"";
+  $("edays").innerHTML=fd.length>1?`<span class="lbl" style="align-self:center;margin:0">Últimos días:</span>`+fd.slice().reverse().slice(0,7).map(d=>`<button class="pill" data-ed="${d}" aria-pressed="${d===encDay}">${fdia(d)} (${encMsgs.filter(x=>(x.fecha||day)===d).length})</button>`).join(""):"";
   const L=encMsgs.filter(x=>(x.fecha||day)===encDay);
   if(!L.length){$("eres").innerHTML=encMsgs.length&&encDay?`<p class="empty">No hay encargos del ${fdia(encDay)} en ese chat.</p>`:"";}else{
     const tot=L.reduce((a,x)=>a+x.total,0),cs=L.filter(x=>x.caja==="Caja").length,cg=L.filter(x=>x.caja==="Caja grande").length,deb=L.reduce((a,x)=>a+(x.debe||0),0),nd=L.filter(x=>x.debeTxt).length;
@@ -565,6 +565,7 @@ async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try
   if(ok===false){alert("Clave incorrecta.");return}pin=p;armLock();render()}
 $("etxt").addEventListener("input",()=>encRead($("etxt").value));
 $("edate").addEventListener("change",e=>{if(e.target.value){encDay=e.target.value;renderEnc()}});
+$("ebus").addEventListener("click",()=>{const v=$("edate").value;if(v)encDay=v;renderEnc();$("eres").scrollIntoView({behavior:"smooth",block:"start"})});
 $("eclr").addEventListener("click",()=>{$("etxt").value="";$("efile").value="";encMsgs=[];encRead("")});
 $("efile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("emsg").textContent="Leyendo…";
   try{let txt;if(/\.zip$/i.test(f.name)||f.type.includes("zip"))txt=await unzipTxt(await f.arrayBuffer());else txt=await f.text();$("etxt").value="";encRead(txt)}
@@ -601,7 +602,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
   if(d.tab){if(d.tab==="e"&&!pin){await encUnlock();if(!pin)return}showTab(d.tab);return}
   if(b.id==="eunl"){await encUnlock();return}
   if(b.id==="esave"){await encSave();return}
-  if(d.ed){encDay=d.ed;renderEnc();return}
+  if(d.ed){encDay=d.ed;renderEnc();$("eres").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(d.madd){addOpen=!addOpen;renderMesas();return}
   if(d.cta){addOpen=false;selM=d.cta;renderMesas();if(innerWidth<=760)$("mpan").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(d.newc){selM=BAR.find(id=>!mItems(id).length);addOpen=true;renderMesas();return}
