@@ -405,7 +405,7 @@ function soldF(d,k,x){let n=0;for(const s of live(d))for(const it of s.items||[]
 const fmemo={};
 function flavRow(d,k,x){const key=d+"|"+k+"|"+x;if(fmemo[key])return fmemo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(y=>y<d).sort().pop();
-  let ayer=0;if(prev){const c=val(prev,k+"|"+x,"contadas");ayer=c!=null?c:flavRow(prev,k,x).deb}
+  let ayer=0;if(prev){const c=val(prev,k+"|"+x,"contadas");ayer=c!=null?c:prev<ve()?0:flavRow(prev,k,x).deb}
   const deb=ayer+(val(d,k+"|"+x,"producidas")||0)-soldF(d,k,x)-(val(d,k+"|"+x,"danadas")||0);
   return fmemo[key]={deb}}
 const nextClient=()=>daySales(day).reduce((m,x)=>Math.max(m,x.cliente||0),0)+1;
@@ -469,10 +469,12 @@ function lotes(k,x){const key=x?k+"|"+x:k;let R;
   R=Math.max(0,Math.round(Number(R)||0));const out=[];
   for(let i=0;i<=10&&R>0;i++){const d=addD(day,-i),pr=x?val(d,key,"producidas"):sumF(d,k,"producidas"),n=Math.min(R,Math.max(0,Number(pr)||0));if(n>0){out.push({d,age:i,n});R-=n}}
   return out}/* lo que no tiene producción anotada en los últimos 10 días no se marca: no sabemos su fecha */
+/* por sabor: usa el conteo de la noche de cada sabor; lo vendido sin sabor se ajusta con el conteo de la noche */
+function lotesDe(k){return FLAV[k]?flavOf(day,k).map(x=>[x,lotes(k,x)]):[[null,lotes(k,null)]]}
 function vencidos(){const L=[];
   for(const [g,list] of GROUPS){if(g==="Extras y bebidas")continue;
     for(const k of list){if(!count[k])continue;
-      const subs=FLAV[k]?flavOf(day,k).map(x=>[x,lotes(k,x)]):[[null,lotes(k,null)]];
+      const subs=lotesDe(k);
       for(const [x,ls] of subs)for(const l of ls)if(l.age>=2)L.push({k,x,...l})}}
   return L.sort((a,b)=>b.age-a.age)}
 const vTxt=v=>`${v.age>=3?"🔴":"🟡"} ${v.k}${v.x?" · "+v.x:""}: ${v.n} ${v.d?"del "+fdia(v.d)+" ("+v.age+" días)":"de hace más de 10 días"}`;
@@ -483,7 +485,7 @@ function renderVenc(){const L=vencidos();
     (L.length?L.map(v=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:15px">${v.age>=3?"🔴":"🟡"} <b>${esc(v.k.replace("Torta ",""))}${v.x?" · "+esc(v.x):""}</b> — ${v.n} ${v.d?"del "+fdia(v.d)+" <span style=\"color:var(--mute)\">("+v.age+" días)</span>":"de hace más de 10 días"}</div>`).join(""):`<p class="empty" style="margin:0">Todo fresco ✓ (nada con 2 días o más).</p>`)+
     `<p class="note" style="margin:8px 0 0">🟡 2 días · 🔴 3 días o más. Supone que se vende primero lo más viejo.</p></div>`}
 function vBadge(k){if(!count[k]||GROUPS[3][1].includes(k))return "";
-  const subs=FLAV[k]?flavOf(day,k).map(x=>[x,lotes(k,x)]):[[null,lotes(k,null)]],out=[];
+  const subs=lotesDe(k),out=[];
   for(const [x,ls] of subs)for(const l of ls)if(l.age>=2)out.push(`<span class="badge ${l.age>=3?"bad":"over"}" style="margin:2px 4px 0 0">${l.age>=3?"🔴":"🟡"} ${x?esc(x)+" ":""}${l.n} del ${fdia(l.d)}</span>`);
   return out.length?`<div style="margin-top:4px">${out.join("")}</div>`:""}
 let sabTxt={};
