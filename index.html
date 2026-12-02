@@ -89,6 +89,7 @@ td input{width:4.2em;font:16px Inter,sans-serif;padding:6px;border:1px solid var
 .bars div{display:grid;grid-template-columns:8em minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0;font-size:14px}
 .bars i{display:block;height:14px;background:var(--rasp);border-radius:7px}
 .sq{background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 10px}.sqh{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}.sqh span{color:var(--mute);font-size:14px}.sql{display:flex;flex-wrap:wrap;gap:6px}.sqi{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}.sqi b,.sqh span b{color:var(--rasp);font-size:15px}
+.sqt{font:700 20px "Baloo 2",sans-serif;color:light-dark(#a8791a,#e6c066)}.sqt::before{content:"✦ "}
 .sqs{display:flex;justify-content:space-between;gap:8px;margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line);font-weight:600;font-size:15px}.sqs b{color:var(--rasp)}
 .box{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;font:16px Inter,sans-serif;padding:6px 10px;border:1px solid var(--rasp);border-radius:8px;background:var(--rasp2);color:var(--ink);cursor:pointer}.box i{font-style:normal;color:var(--rasp);font-size:12px}.box.on{background:var(--rasp);color:#fff}.box.on i{color:#fff}
 .fh td{font-size:13px;color:var(--rasp);font-weight:600}
@@ -459,7 +460,7 @@ function renderSab(){
   $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo (sin cajas ni bebidas)</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
     sabTxt[t]=`*${t}* (quedaron ${fe}) — Total: ${tot}\n`+subs.map(x=>x.vals?`${x.k} (${x.tot}): `+x.vals.map(([f,v])=>`${f} ${v==null?0:v}`).join(" · "):`${x.k}: ${x.tot}`).join("\n");
     const chips=v=>v.map(([f,n])=>`<span class="sqi">${esc(f)} <b>${n==null?0:n}</b></span>`).join("");
-    return `<div class="sq"><div class="sqh"><b style="font-size:18px">${esc(t)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(t)}" style="margin-left:8px">📋 Copiar</button></span></div>`+
+    return `<div class="sq"><div class="sqh"><b class="sqt">${esc(t)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(t)}" style="margin-left:8px">📋 Copiar</button></span></div>`+
       (subs.some(x=>x.vals)?subs.map(x=>x.vals?`<div class="sqs"><span>${esc(x.k)}</span><b>${x.tot}</b></div><div class="sql">${chips(x.vals)}</div>`:`<div class="sql" style="margin-top:8px">${chips([[x.k,x.tot]])}</div>`).join(""):`<div class="sql">${chips(subs.map(x=>[x.k,x.tot]))}</div>`)+`</div>`}).join("")}
 const mItems=id=>((mesas[id]||{}).items||[]).filter(i=>Number(i.cantidad)>0);
 const mTot=id=>mItems(id).reduce((a,i)=>a+(price[i.producto]||0)*Number(i.cantidad),0);
