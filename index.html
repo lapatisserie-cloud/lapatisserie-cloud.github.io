@@ -468,7 +468,7 @@ function lotes(k,x){const key=x?k+"|"+x:k;let R;
   if(x){const c=val(day,key,"contadas");R=c!=null?c:flavRow(day,k,x).deb}else{const r=rowFor(day,k);R=r.c!=null?r.c:r.deb}
   R=Math.max(0,Math.round(Number(R)||0));const out=[];
   for(let i=0;i<=10&&R>0;i++){const d=addD(day,-i),pr=x?val(d,key,"producidas"):sumF(d,k,"producidas"),n=Math.min(R,Math.max(0,Number(pr)||0));if(n>0){out.push({d,age:i,n});R-=n}}
-  if(R>0)out.push({d:null,age:99,n:R});return out}
+  return out}/* lo que no tiene producción anotada en los últimos 10 días no se marca: no sabemos su fecha */
 function vencidos(){const L=[];
   for(const [g,list] of GROUPS){if(g==="Extras y bebidas")continue;
     for(const k of list){if(!count[k])continue;
