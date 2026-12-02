@@ -245,7 +245,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
       <div><h2 style="font-size:20px;margin:0 0 8px">Por vendedora</h2><div class="bars" id="bysel"></div>
         <button class="copy" id="cp" style="margin-top:14px">Copiar resumen para WhatsApp</button><p class="msg" id="cmsg"></p></div>
     </div>
-    <h2 style="font-size:20px;margin:26px 0 8px" id="sabt">Lo que quedó</h2><div id="sabq"></div>
+    <div id="venc" style="margin:26px 0 0"></div><h2 style="font-size:20px;margin:26px 0 8px" id="sabt">Lo que quedó</h2><div id="sabq"></div>
   </section>
 </main>
 
@@ -449,7 +449,7 @@ function renderProd(){for(const k in memo)delete memo[k];for(const k in fmemo)de
   const list=GROUPS.flatMap(g=>g[1]).filter(k=>count[k]);
   $("prod").innerHTML=list.map(k=>{const r=rowFor(day,k),fl=FLAV[k];
     const box=f=>`<button class="box${open[k]===f?" on":""}" data-t="${esc(k)}" data-tf="${f}"><span>${(f==="producidas"?r.e:f==="danadas"?r.g:r.c)??""}</span><i>${open[k]===f?"▲":"▼"}</i></button>`;
-    let h=`<tr class="pr${hl===k?" hl":""}" data-row="${esc(k)}"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}</td></tr>`;
+    let h=`<tr class="pr${hl===k?" hl":""}" data-row="${esc(k)}"><td class="pn">${esc(k)}</td><td data-l="Ayer">${r.ayer}</td><td data-l="Producidas">${fl?box("producidas"):inp("producidas",k,r.e)}</td><td data-l="Vendidas">${r.v}</td><td data-l="Dañadas">${fl?box("danadas"):inp("danadas",k,r.g)}</td><td data-l="Deberían quedar">${r.deb}</td><td data-l="Quedaron">${fl?box("contadas"):inp("contadas",k,r.c)}</td><td class="rs">${badge(r)}${vBadge(k)}</td></tr>`;
     if(fl&&open[k]){const f=open[k];
       h+=`<tr class="flav fh"><td class="pn" colspan="8">${f==="producidas"?"Producidas por sabor":f==="danadas"?"Dañadas por sabor":"Quedaron por sabor"}${f!=="contadas"&&!pin?" · desbloquea para escribir":""}</td></tr>`;
       h+=flavOf(day,k).map(x=>`<tr class="flav"><td class="pn">${esc(x)}${!(FLAV[k]||[]).includes(x)&&editable()&&(f==="contadas"||pin)?` <button data-qs="${esc(k+"|"+x)}" aria-label="Quitar sabor ${esc(x)}" style="margin-left:8px;width:30px;height:30px;border-radius:50%;border:2px solid var(--warn);background:transparent;color:var(--warn);font:700 14px Inter,sans-serif;cursor:pointer;vertical-align:middle">✕</button>`:""}</td><td colspan="5" class="hz"></td><td data-l="${f==="producidas"?"Producidas":f==="danadas"?"Dañadas":"Quedaron"}">${inp(f,k+"|"+x,val(day,k+"|"+x,f))}</td><td class="hz"></td></tr>`).join("")+(OTROS.has(k)&&editable()&&(f==="contadas"||pin)?`<tr class="flav"><td class="pn" colspan="8"><button class="sab" data-o="${esc(k)}" data-of="${f}" style="display:inline-block">+ Otro sabor</button></td></tr>`:"");}
@@ -462,8 +462,31 @@ function renderSum(){const ds=live(day),T=totals(ds);
   $("top").innerHTML=top.length?top.map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/mx*100}%"></i><b>${v}</b></div>`).join(""):`<p class="empty">Sin ventas.</p>`;
   const bysel={};for(const s of ds)bysel[s.vendedora]=(bysel[s.vendedora]||0)+Number(s.total||0);const m2=Math.max(1,...Object.values(bysel));
   $("bysel").innerHTML=Object.keys(bysel).length?Object.entries(bysel).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/m2*100}%"></i><b>${bs(v)}</b></div>`).join(""):`<p class="empty">Sin ventas.</p>`}
+/* VENCIMIENTO: 2 días amarillo, 3+ rojo. Supone que se vende primero lo más viejo. */
+const addD=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+function lotes(k,x){const key=x?k+"|"+x:k;let R;
+  if(x){const c=val(day,key,"contadas");R=c!=null?c:flavRow(day,k,x).deb}else{const r=rowFor(day,k);R=r.c!=null?r.c:r.deb}
+  R=Math.max(0,Math.round(Number(R)||0));const out=[];
+  for(let i=0;i<=10&&R>0;i++){const d=addD(day,-i),pr=x?val(d,key,"producidas"):sumF(d,k,"producidas"),n=Math.min(R,Math.max(0,Number(pr)||0));if(n>0){out.push({d,age:i,n});R-=n}}
+  if(R>0)out.push({d:null,age:99,n:R});return out}
+function vencidos(){const L=[];
+  for(const [g,list] of GROUPS){if(g==="Extras y bebidas")continue;
+    for(const k of list){if(!count[k])continue;
+      const subs=FLAV[k]?flavOf(day,k).map(x=>[x,lotes(k,x)]):[[null,lotes(k,null)]];
+      for(const [x,ls] of subs)for(const l of ls)if(l.age>=2)L.push({k,x,...l})}}
+  return L.sort((a,b)=>b.age-a.age)}
+const vTxt=v=>`${v.age>=3?"🔴":"🟡"} ${v.k}${v.x?" · "+v.x:""}: ${v.n} ${v.d?"del "+fdia(v.d)+" ("+v.age+" días)":"de hace más de 10 días"}`;
+let vencTxt="";
+function renderVenc(){const L=vencidos();
+  vencTxt=L.length?`*⚠️ Por vencer (${fdia(day)})*\n`+L.map(vTxt).join("\n"):"";
+  $("venc").innerHTML=`<div class="sq" style="border:2px solid ${L.some(v=>v.age>=3)?"var(--warn)":L.length?"#e0a800":"var(--line)"}"><div class="sqh"><b style="font:700 20px 'Baloo 2',sans-serif;color:var(--warn)">⚠️ Por vencer</b>${L.length?`<span><button class="tog" data-sc="venc">📋 Copiar</button></span>`:""}</div>`+
+    (L.length?L.map(v=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:15px">${v.age>=3?"🔴":"🟡"} <b>${esc(v.k.replace("Torta ",""))}${v.x?" · "+esc(v.x):""}</b> — ${v.n} ${v.d?"del "+fdia(v.d)+" <span style=\"color:var(--mute)\">("+v.age+" días)</span>":"de hace más de 10 días"}</div>`).join(""):`<p class="empty" style="margin:0">Todo fresco ✓ (nada con 2 días o más).</p>`)+
+    `<p class="note" style="margin:8px 0 0">🟡 2 días · 🔴 3 días o más. Supone que se vende primero lo más viejo.</p></div>`}
+function vBadge(k){if(!count[k]||GROUPS[3][1].includes(k))return "";const ls=FLAV[k]?flavOf(day,k).flatMap(x=>lotes(k,x)):lotes(k,null);
+  const r=ls.filter(l=>l.age>=3).reduce((a,l)=>a+l.n,0),y=ls.filter(l=>l.age==2).reduce((a,l)=>a+l.n,0);
+  return (r?` <span class="badge bad">🔴 ${r} de 3+ días</span>`:"")+(y?` <span class="badge over">🟡 ${y} de 2 días</span>`:"")}
 let sabTxt={};
-function renderSab(){
+function renderSab(){try{renderVenc()}catch(e){}
   const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);const pd=d0.toISOString().slice(0,10);
   $("sabt").textContent="Lo que quedó anoche ("+pd.split("-").reverse().slice(0,2).join("/")+")";
   const fe=pd.split("-").reverse().slice(0,2).join("/");sabTxt={};
@@ -599,7 +622,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(ok===false){alert("Clave incorrecta.");return}
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
-  if(d.sc){const t=d.sc==="*"?Object.entries(sabTxt).filter(([k])=>k!=="Cajas, bebidas y extras").map(([,v])=>v).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
+  if(d.sc){const t=d.sc==="venc"?vencTxt:d.sc==="*"?Object.entries(sabTxt).filter(([k])=>k!=="Cajas, bebidas y extras").map(([,v])=>v).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":d.sc==="venc"?": por vencer":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
   if(d.qs){const cl=d.qs,x=cl.slice(cl.indexOf("|")+1),r=(cnt[day]||{})[cl]||{};
     if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
     if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
