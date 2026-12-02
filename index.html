@@ -454,8 +454,9 @@ function renderSab(){
   const flat=ks=>ks.filter(k=>count[k]&&!FLAV[k]);
   const cards=[["Tortas completas",GROUPS[0][1].filter(k=>FLAV[k]).map(sub)],
     ["Bandejas y tortas heladas",GROUPS[1][1].filter(k=>FLAV[k]||count[k]).map(sub)],
-    ["Dulces y otros",flat(GROUPS[0][1].concat(GROUPS[2][1],GROUPS[3][1])).map(sub)]];
-  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
+    ["Dulces",flat(GROUPS[0][1].concat(GROUPS[2][1])).map(sub)],
+    ["Cajas, bebidas y extras",flat(GROUPS[3][1]).map(sub)]];
+  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo (sin cajas ni bebidas)</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
     sabTxt[t]=`*${t}* (quedaron ${fe}) — Total: ${tot}\n`+subs.map(x=>x.vals?`${x.k} (${x.tot}): `+x.vals.map(([f,v])=>`${f} ${v==null?0:v}`).join(" · "):`${x.k}: ${x.tot}`).join("\n");
     const chips=v=>v.map(([f,n])=>`<span class="sqi">${esc(f)} <b>${n==null?0:n}</b></span>`).join("");
     return `<div class="sq"><div class="sqh"><b style="font-size:18px">${esc(t)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(t)}" style="margin-left:8px">📋 Copiar</button></span></div>`+
@@ -498,7 +499,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(ok===false){alert("Clave incorrecta.");return}
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
-  if(d.sc){const t=d.sc==="*"?Object.values(sabTxt).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
+  if(d.sc){const t=d.sc==="*"?Object.entries(sabTxt).filter(([k])=>k!=="Cajas, bebidas y extras").map(([,v])=>v).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
   if(d.qs){const cl=d.qs,x=cl.slice(cl.indexOf("|")+1),r=(cnt[day]||{})[cl]||{};
     if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
     if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
