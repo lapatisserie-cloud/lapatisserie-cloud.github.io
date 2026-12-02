@@ -177,6 +177,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
     <button role="tab" data-tab="m" aria-selected="false" id="mtab">Mesas</button>
     <button role="tab" data-tab="p" aria-selected="false">Producción<span class="lg"> y conteo</span></button>
     <button role="tab" data-tab="r" aria-selected="false">Resumen<span class="lg"> del día</span></button>
+    <button role="tab" data-tab="e" aria-selected="false">Encargos</button>
   </nav>
 </header>
 <main>
@@ -221,6 +222,19 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Quedaron</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
     </table></div>
+  </section>
+
+  <section id="te" hidden>
+    <div id="elock"><p>Esta parte es solo para Paola y Marlene.</p><button class="go" id="eunl" style="max-width:340px">🔒 Entrar con la clave</button></div>
+    <div id="ebody" hidden>
+      <p class="note">Sube el chat "Sólo Pedidos" exportado (Exportar chat → Sin archivos), o pega aquí los mensajes de los encargos. Si pegas mensajes sin fecha, se toman como del día elegido arriba.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><label class="copy" style="display:inline-flex;align-items:center">📎 Subir chat exportado<input type="file" id="efile" accept=".zip,.txt,text/plain,application/zip" hidden></label><button class="copy" id="eclr">Borrar</button></div>
+      <textarea id="etxt" rows="5" placeholder="Fecha: viernes 4&#10;Sabor: oreo&#10;Tamaño: 2.5kg&#10;Forma de pago: con caja" style="width:100%;font:16px Inter,sans-serif;padding:10px;border:2px solid var(--rasp);border-radius:12px;background:var(--bg);color:var(--ink)"></textarea>
+      <p class="msg" id="emsg"></p>
+      <div class="pills" id="edays"></div>
+      <div id="eres"></div>
+      <h2 style="font-size:20px;margin:24px 0 8px">Encargos guardados</h2><div id="ehist"></div>
+    </div>
   </section>
 
   <section id="tr" hidden>
@@ -381,8 +395,9 @@ const memo={};
 function rowFor(d,k){const key=d+"|"+k;if(memo[key])return memo[key];
   const prev=Object.keys(cnt).concat(sales.map(s=>s.fecha)).filter(x=>x<d).sort().pop();
   let ayer=0;if(prev){const pr=rowFor(prev,k);ayer=pr.c!=null?pr.c:pr.deb}
-  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k),deb=ayer+(e||0)-v-(g||0);let c=counted(d,k);if(c!=null&&c<0)c=0;if(c==null&&d<ve())c=0;
+  const e=sumF(d,k,"producidas"),g=sumF(d,k,"danadas"),v=sold(d,k)+(ENC_BOX.includes(k)?val(d,"Encargos|"+k,"producidas")||0:0),deb=ayer+(e||0)-v-(g||0);let c=counted(d,k);if(c!=null&&c<0)c=0;if(c==null&&d<ve())c=0;
   return memo[key]={ayer,e,g,v,deb,c}}
+const ENC_BOX=["Caja","Caja grande"];
 const pk=k=>k.split("|")[0],sk=k=>k.includes("|")?k.slice(k.indexOf("|")+1):null;
 const lineName=k=>sk(k)?pk(k)+" · "+sk(k):k;
 function soldF(d,k,x){let n=0;for(const s of live(d))for(const it of s.items||[])if(it.producto===k&&it.sabor===x)n+=Number(it.cantidad)||0;return n}
@@ -486,9 +501,84 @@ function renderMesas(){
     <p class="minfo">ⓘ La forma de pago se elige al cobrar.</p>
     ${it.length?`<button class="del" data-mv="${selM}" style="width:100%;margin-top:10px">${open["v"+selM]?"¿Seguro? Toca otra vez para vaciar":(isB(selM)?"Vaciar esta cuenta (error)":"Vaciar mesa (se fueron / fue un error)")}</button>`:""}
     ${showK?`<p class="lbl" style="margin-top:16px">Toca lo que piden</p>`+GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>{const q=(it.find(i=>i.producto===k)||{}).cantidad;return `<button class="key" data-mk="${esc(k)}">${q?`<span class="q">${q}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`}).join("")}</div></div>`).join(""):""}`}
-function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r"])$("t"+x).hidden=x!==t;render()}
-function render(){renderMesasSafe();renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}}
+function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e"])$("t"+x).hidden=x!==t;render()}
+function render(){renderMesasSafe();renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}if(!$("te").hidden)renderEnc()}
 function renderMesasSafe(){try{renderMesas()}catch(e){}}
+
+/* ENCARGOS */
+const DOMO={"2.5":2200,"3.5":3300,"4.5":4400,"5.5":5500};
+let encMsgs=[],encDay=null;
+function encSplit(txt){txt=txt.replace(/\r/g,"").replace(/[‎‏‪-‮]/g,"");
+  const re=/^\[?(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?([^:\n]{1,60}):\s?(.*)$/i;
+  const raw=[];let cur=null;
+  for(const line of txt.split("\n")){const m=line.match(re);
+    if(m){cur={a:+m[1],b:+m[2],y:+m[3],h:+m[4],mi:+m[5],ap:(m[6]||"").toLowerCase(),text:m[8]};raw.push(cur)}
+    else if(cur)cur.text+="\n"+line;else{cur={nodate:1,text:line};raw.push(cur)}}
+  const dm=raw.some(r=>!r.nodate&&r.a>12)?true:raw.some(r=>!r.nodate&&r.b>12)?false:true;
+  const out=[];let loose=[];
+  for(const r of raw){if(r.nodate){loose.push(r.text);continue}
+    let h=r.h;if(r.ap.startsWith("p")&&h<12)h+=12;if(r.ap.startsWith("a")&&h==12)h=0;
+    const y=r.y<100?2000+r.y:r.y,d=dm?r.a:r.b,mo=dm?r.b:r.a;
+    const dt=new Date(y,mo-1,d,h,r.mi);const fe=new Date(dt.getTime()-4*3600e3).toISOString().slice(0,10);
+    let hv="";try{hv=dt.toLocaleTimeString("es-VE",{hour:"numeric",minute:"2-digit",timeZone:"America/Caracas"})}catch(e){}
+    out.push({fecha:fe,hora:hv,text:r.text})}
+  if(loose.length){const t=loose.join("\n");for(const part of t.split(/\n\s*\n(?=\s*(?:fecha|sabor|tama))/i))out.push({fecha:null,hora:"",text:part})}
+  return out}
+function encParse(m){const t=m.text,n=norm(t);
+  if(!/tama[nñ]o|\d\s*(?:[.,]\d)?\s*k(?:g|ilo)/i.test(t)||!/sabor|tama/i.test(n))return null;
+  const line=k=>{const r=t.match(new RegExp("^\\s*"+k+"[^:\\n]*:\\s*(.*)$","im"));return r?r[1].trim():""};
+  const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i));
+  const size=sm?sm[1]+"."+sm[2]:null;const sabor=line("sabor");const ns=norm(sabor||t);
+  const tl=/\b(tres|3)\s*leche/.test(ns);
+  const shape=/rectang|cuadrad/.test(n)?"rectangular":(/mini ?mini/.test(n)||size==="1.8")?"mini":"redonda";
+  const prod=shape==="mini"?"Torta mini mini 1.8 kg":"Torta "+shape+" "+size+" kg";
+  const warn=[];let p=price[prod];if(!size&&shape!=="mini")warn.push("No encontré el tamaño.");else if(p==null)warn.push("No tengo precio para "+prod+".");
+  let domo=0;if(tl){domo=DOMO[size]||0;if(shape!=="redonda")warn.push("Tres leches solo puede ser redonda.")}
+  let caja=null;if(!/sin\s+caja/.test(n)&&/\bcaja/.test(n)){caja=/caja\s+grande/.test(n)?"Caja grande":/caja\s+(peque|chiqu|mini)/.test(n)?"Caja":(shape==="redonda"&&size==="2.5")?"Caja":"Caja grande"}
+  const cp=caja?(price[caja]!=null?price[caja]:caja==="Caja"?2000:2500):0;
+  let debe=null,debeTxt="";const dl=t.split("\n").find(l=>/\b(debe|falta|resta|abon)/i.test(norm(l)));
+  if(dl){debeTxt=dl.trim();const dn=dl.replace(/[$]\s*\d/g,"").match(/(\d{1,3}(?:[.\s]\d{3})+|\d{3,})/);debe=dn?Number(dn[1].replace(/[.\s]/g,"")):null}
+  return{...m,prod,sabor:sabor||"(sin sabor)",tl,domo,caja,cp,precio:p||0,total:(p||0)+domo+cp,warn,debe,debeTxt}}
+function encRead(txt){encMsgs=encSplit(txt).map(encParse).filter(Boolean);
+  const fd=[...new Set(encMsgs.map(x=>x.fecha||day))].sort();
+  if(!encDay||!fd.includes(encDay))encDay=fd.includes(day)?day:fd[fd.length-1]||null;
+  $("emsg").textContent=encMsgs.length?"Encontré "+encMsgs.length+(encMsgs.length==1?" encargo":" encargos")+(fd.length>1?" en "+fd.length+" días. Elige el día:":"."):txt.trim()?"No encontré encargos en ese texto.":"";
+  renderEnc()}
+const fdia=d=>d.split("-").reverse().slice(0,2).join("/");
+function renderEnc(){const ok=!!pin;$("elock").hidden=ok;$("ebody").hidden=!ok;if(!ok)return;
+  const fd=[...new Set(encMsgs.map(x=>x.fecha||day))].sort();
+  $("edays").innerHTML=fd.length>1?fd.slice().reverse().map(d=>`<button class="pill" data-ed="${d}" aria-pressed="${d===encDay}">${fdia(d)} (${encMsgs.filter(x=>(x.fecha||day)===d).length})</button>`).join(""):"";
+  const L=encMsgs.filter(x=>(x.fecha||day)===encDay);
+  if(!L.length){$("eres").innerHTML="";}else{
+    const tot=L.reduce((a,x)=>a+x.total,0),cs=L.filter(x=>x.caja==="Caja").length,cg=L.filter(x=>x.caja==="Caja grande").length,deb=L.reduce((a,x)=>a+(x.debe||0),0),nd=L.filter(x=>x.debeTxt).length;
+    $("eres").innerHTML=`<div class="sum" style="margin-top:12px"><div class="card big"><div class="num">${bs(tot-deb)}</div><span>Entró por encargos el ${fdia(encDay)} · ${L.length} ${L.length==1?"encargo":"encargos"}</span></div>
+      <div class="card"><div class="num">${cs}</div><span>Cajas pequeñas</span></div><div class="card"><div class="num">${cg}</div><span>Cajas grandes</span></div>
+      ${nd?`<div class="card" style="background:var(--warn2)"><div class="num" style="color:var(--warn)">${deb?bs(deb):nd}</div><span>${deb?"Deben":"Encargos con algo pendiente"}</span></div>`:""}</div>
+      ${L.map((x,i)=>`<div class="sale" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="n">${i+1}</span><span><b>${esc(x.prod.replace("Torta ",""))}</b> · ${esc(x.sabor)}${x.tl?" · domo "+bs(x.domo):""}${x.caja?" · "+(x.caja==="Caja"?"caja pequeña":"caja grande")+" "+bs(x.cp):""}<div class="meta">${x.hora?esc(x.hora)+" · ":""}torta ${bs(x.precio)}</div>${x.debeTxt?`<div class="meta" style="color:var(--warn)">⚠️ ${esc(x.debeTxt)}</div>`:""}${x.warn.map(w=>`<div class="meta" style="color:var(--warn)">⚠️ ${esc(w)}</div>`).join("")}</span><span class="px">${bs(x.total)}</span></div>`).join("")}
+      <button class="go" id="esave" style="margin-top:14px">Guardar el ${fdia(encDay)} (resta ${cs+cg} ${cs+cg==1?"caja":"cajas"} del inventario)</button>
+      <p class="note" style="margin-top:6px">Si lo guardas otra vez, se reemplaza; no se duplica.</p>`}
+  const days=Object.keys(cnt).filter(d=>val(d,"Encargos|N","producidas")!=null).sort().reverse().slice(0,14);
+  $("ehist").innerHTML=days.length?days.map(d=>`<div class="sale" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="n" style="width:auto">${fdia(d)}</span><span>${val(d,"Encargos|N","producidas")} encargos<div class="meta">${val(d,"Encargos|Caja","producidas")||0} cajas pequeñas · ${val(d,"Encargos|Caja grande","producidas")||0} cajas grandes${val(d,"Encargos|Debe","producidas")?` · <span style="color:var(--warn)">deben ${bs(val(d,"Encargos|Debe","producidas"))}</span>`:""}</div></span><span class="px">${bs(val(d,"Encargos|Bs","producidas")||0)}</span></div>`).join(""):`<p class="empty">Todavía no hay días guardados.</p>`}
+async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try{if(SB){const r=await SB.rpc("revisar_clave",{p_pin:p});if(!r.error)ok=r.data===true}}catch(e){}
+  if(ok===false){alert("Clave incorrecta.");return}pin=p;armLock();render()}
+$("etxt").addEventListener("input",()=>encRead($("etxt").value));
+$("eclr").addEventListener("click",()=>{$("etxt").value="";$("efile").value="";encMsgs=[];encRead("")});
+$("efile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("emsg").textContent="Leyendo…";
+  try{let txt;if(/\.zip$/i.test(f.name)||f.type.includes("zip"))txt=await unzipTxt(await f.arrayBuffer());else txt=await f.text();$("etxt").value="";encRead(txt)}
+  catch(err){$("emsg").textContent="No pude leer ese archivo. Prueba exportar 'Sin archivos'."}});
+async function unzipTxt(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error("zip");const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);
+  for(let k=0;k<n;k++){const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+fl));p+=46+fl+xl+cl;if(!/\.txt$/i.test(name))continue;
+    const ds=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),data=u.subarray(ds,ds+cs);
+    if(meth===0)return new TextDecoder().decode(data);
+    const st=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return await new Response(st).text()}
+  throw new Error("notxt")}
+async function encSave(){if(!pin){alert("Vuelve a poner la clave.");return}
+  const L=encMsgs.filter(x=>(x.fecha||day)===encDay);if(!L.length)return;
+  const vals={"Encargos|N":L.length,"Encargos|Bs":Math.round(L.reduce((a,x)=>a+x.total,0)-L.reduce((a,x)=>a+(x.debe||0),0)),"Encargos|Caja":L.filter(x=>x.caja==="Caja").length,"Encargos|Caja grande":L.filter(x=>x.caja==="Caja grande").length,"Encargos|Debe":Math.round(L.reduce((a,x)=>a+(x.debe||0),0))};
+  for(const k in vals)queue({t:"prod",row:{fecha:encDay,clave:k,valor:vals[k],pin,campo:"producidas"}});
+  render();status();alert("Guardado el "+fdia(encDay)+": "+L.length+" encargos, "+bs(vals["Encargos|Bs"])+".");await flush();status();renderEnc()}
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button,g[data-mesa]");if(!b)return;const d=b.dataset;
   if(b.id==="rf"){load();return}
@@ -505,7 +595,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
     if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
     queue({t:"qs",row:{fecha:day,clave:cl}});renderProd();status();await flush();status();return}
-  if(d.tab){showTab(d.tab);return}
+  if(d.tab){if(d.tab==="e"&&!pin){await encUnlock();if(!pin)return}showTab(d.tab);return}
+  if(b.id==="eunl"){await encUnlock();return}
+  if(b.id==="esave"){await encSave();return}
+  if(d.ed){encDay=d.ed;renderEnc();return}
   if(d.madd){addOpen=!addOpen;renderMesas();return}
   if(d.cta){addOpen=false;selM=d.cta;renderMesas();if(innerWidth<=760)$("mpan").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(d.newc){selM=BAR.find(id=>!mItems(id).length);addOpen=true;renderMesas();return}
