@@ -440,11 +440,14 @@ function renderSum(){const ds=live(day),T=totals(ds);
   $("top").innerHTML=top.length?top.map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/mx*100}%"></i><b>${v}</b></div>`).join(""):`<p class="empty">Sin ventas.</p>`;
   const bysel={};for(const s of ds)bysel[s.vendedora]=(bysel[s.vendedora]||0)+Number(s.total||0);const m2=Math.max(1,...Object.values(bysel));
   $("bysel").innerHTML=Object.keys(bysel).length?Object.entries(bysel).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/m2*100}%"></i><b>${bs(v)}</b></div>`).join(""):`<p class="empty">Sin ventas.</p>`}
+let sabTxt={};
 function renderSab(){
   const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);const pd=d0.toISOString().slice(0,10);
   $("sabt").textContent="Lo que quedó anoche ("+pd.split("-").reverse().slice(0,2).join("/")+")";
-  $("sabq").innerHTML=Object.keys(FLAV).map(k=>{const vals=flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]);const tot=counted(pd,k)||0;
-    return `<div class="sq"><div class="sqh"><b>${esc(k)}</b><span>Total: <b>${tot}</b></span></div><div class="sql">${vals.map(([x,v])=>`<span class="sqi">${esc(x)} <b>${v==null?0:v}</b></span>`).join("")}</div></div>`}).join("")}
+  const fe=pd.split("-").reverse().slice(0,2).join("/");sabTxt={};
+  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+Object.keys(FLAV).map(k=>{const vals=flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]);const tot=counted(pd,k)||0;
+    sabTxt[k]=`*${k}* (quedaron ${fe}) — Total: ${tot}\n`+vals.map(([x,v])=>`${x}: ${v==null?0:v}`).join("\n");
+    return `<div class="sq"><div class="sqh"><b>${esc(k)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(k)}" style="margin-left:8px">📋 Copiar</button></span></div><div class="sql">${vals.map(([x,v])=>`<span class="sqi">${esc(x)} <b>${v==null?0:v}</b></span>`).join("")}</div></div>`}).join("")}
 const mItems=id=>((mesas[id]||{}).items||[]).filter(i=>Number(i.cantidad)>0);
 const mTot=id=>mItems(id).reduce((a,i)=>a+(price[i.producto]||0)*Number(i.cantidad),0);
 const hora=t=>{try{return new Date(t).toLocaleTimeString("es-VE",{hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
@@ -483,6 +486,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(ok===false){alert("Clave incorrecta.");return}
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
+  if(d.sc){const t=d.sc==="*"?Object.values(sabTxt).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
   if(d.tab){showTab(d.tab);return}
   if(d.madd){addOpen=!addOpen;renderMesas();return}
   if(d.cta){addOpen=false;selM=d.cta;renderMesas();if(innerWidth<=760)$("mpan").scrollIntoView({behavior:"smooth",block:"start"});return}
