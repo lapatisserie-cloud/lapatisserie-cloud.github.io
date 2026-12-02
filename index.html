@@ -141,6 +141,7 @@ nav{padding:16px 0 0 8px;margin-top:0}
 nav button{position:relative}
 nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;top:-17px;width:38px;height:33px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 52'%3E%3Cpath d='M8 40 C12 18 26 4 44 6 C52 7 56 14 54 22 C50 16 44 14 40 18 C34 24 36 34 38 40 Z' fill='%23e0242f'/%3E%3Cpath d='M8 40 C12 22 22 12 34 10' fill='none' stroke='%23ff6a73' stroke-width='3' stroke-linecap='round' opacity='.6'/%3E%3Crect x='2' y='36' width='42' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='54' cy='24' r='6.5' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-24deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));pointer-events:none}
 .xm{font-size:.8em}
+.ebtn{font:600 13px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;position:relative;z-index:1}
 /* MESAS */
 .mwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
 .mcard{background:var(--bg);border-radius:22px;box-shadow:0 4px 18px rgba(0,0,0,.08);overflow:hidden;border:1px solid var(--line)}
@@ -169,7 +170,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
 
   <div class="top">
     <div class="brand"><img src="logo-192.png" alt="" class="logo"><div><h1>La Patisserie <span class="xm">🎄</span></h1></div></div>
-    <label class="date"><span>Día</span><input type="date" id="day"></label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button></div>
   </div>
   <div class="luces" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
   <nav role="tablist">
@@ -177,7 +178,6 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
     <button role="tab" data-tab="m" aria-selected="false" id="mtab">Mesas</button>
     <button role="tab" data-tab="p" aria-selected="false">Producción<span class="lg"> y conteo</span></button>
     <button role="tab" data-tab="r" aria-selected="false">Resumen<span class="lg"> del día</span></button>
-    <button role="tab" data-tab="e" aria-selected="false">Encargos</button>
   </nav>
 </header>
 <main>
@@ -231,6 +231,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><label class="copy" style="display:inline-flex;align-items:center">📎 Subir chat exportado<input type="file" id="efile" accept=".zip,.txt,text/plain,application/zip" hidden></label><button class="copy" id="eclr">Borrar</button></div>
       <textarea id="etxt" rows="5" placeholder="Fecha: viernes 4&#10;Sabor: oreo&#10;Tamaño: 2.5kg&#10;Forma de pago: con caja" style="width:100%;font:16px Inter,sans-serif;padding:10px;border:2px solid var(--rasp);border-radius:12px;background:var(--bg);color:var(--ink)"></textarea>
       <p class="msg" id="emsg"></p>
+      <label class="field" id="edlab" hidden><span><b>¿De qué día?</b></span><input type="date" id="edate"></label>
       <div class="pills" id="edays"></div>
       <div id="eres"></div>
       <h2 style="font-size:20px;margin:24px 0 8px">Encargos guardados</h2><div id="ehist"></div>
@@ -547,9 +548,10 @@ function encRead(txt){encMsgs=encSplit(txt).map(encParse).filter(Boolean);
 const fdia=d=>d.split("-").reverse().slice(0,2).join("/");
 function renderEnc(){const ok=!!pin;$("elock").hidden=ok;$("ebody").hidden=!ok;if(!ok)return;
   const fd=[...new Set(encMsgs.map(x=>x.fecha||day))].sort();
+  $("edlab").hidden=!encMsgs.length;if(encDay)$("edate").value=encDay;
   $("edays").innerHTML=fd.length>1?fd.slice().reverse().map(d=>`<button class="pill" data-ed="${d}" aria-pressed="${d===encDay}">${fdia(d)} (${encMsgs.filter(x=>(x.fecha||day)===d).length})</button>`).join(""):"";
   const L=encMsgs.filter(x=>(x.fecha||day)===encDay);
-  if(!L.length){$("eres").innerHTML="";}else{
+  if(!L.length){$("eres").innerHTML=encMsgs.length&&encDay?`<p class="empty">No hay encargos del ${fdia(encDay)} en ese chat.</p>`:"";}else{
     const tot=L.reduce((a,x)=>a+x.total,0),cs=L.filter(x=>x.caja==="Caja").length,cg=L.filter(x=>x.caja==="Caja grande").length,deb=L.reduce((a,x)=>a+(x.debe||0),0),nd=L.filter(x=>x.debeTxt).length;
     $("eres").innerHTML=`<div class="sum" style="margin-top:12px"><div class="card big"><div class="num">${bs(tot-deb)}</div><span>Entró por encargos el ${fdia(encDay)} · ${L.length} ${L.length==1?"encargo":"encargos"}</span></div>
       <div class="card"><div class="num">${cs}</div><span>Cajas pequeñas</span></div><div class="card"><div class="num">${cg}</div><span>Cajas grandes</span></div>
@@ -562,6 +564,7 @@ function renderEnc(){const ok=!!pin;$("elock").hidden=ok;$("ebody").hidden=!ok;i
 async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try{if(SB){const r=await SB.rpc("revisar_clave",{p_pin:p});if(!r.error)ok=r.data===true}}catch(e){}
   if(ok===false){alert("Clave incorrecta.");return}pin=p;armLock();render()}
 $("etxt").addEventListener("input",()=>encRead($("etxt").value));
+$("edate").addEventListener("change",e=>{if(e.target.value){encDay=e.target.value;renderEnc()}});
 $("eclr").addEventListener("click",()=>{$("etxt").value="";$("efile").value="";encMsgs=[];encRead("")});
 $("efile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("emsg").textContent="Leyendo…";
   try{let txt;if(/\.zip$/i.test(f.name)||f.type.includes("zip"))txt=await unzipTxt(await f.arrayBuffer());else txt=await f.text();$("etxt").value="";encRead(txt)}
