@@ -526,9 +526,10 @@ function encSplit(txt){txt=txt.replace(/\r/g,"").replace(/[‎‏‪-‮]/g,"");
   if(loose.length){const t=loose.join("\n");for(const part of t.split(/\n\s*\n(?=\s*(?:fecha|sabor|tama))/i))out.push({fecha:null,hora:"",text:part})}
   return out}
 function encParse(m){const t=m.text,n=norm(t);
-  if(!/tama[nñ]o|\d\s*(?:[.,]\d)?\s*k(?:g|ilo)/i.test(t)||!/sabor|tama/i.test(n))return null;
+  const SZ=/(?<![\d.,])([1-5])\s*[.,]\s*([58])(?![\d])\s*(?:k(?:g|ilo)s?\b)?/i;
+  if(!(/tama[nñ]o|\d\s*(?:[.,]\d)?\s*k(?:g|ilo)/i.test(t)||SZ.test(t))||!/sabor|tama/i.test(n))return null;
   const line=k=>{const r=t.match(new RegExp("^\\s*"+k+"[^:\\n]*:\\s*(.*)$","im"));return r?r[1].trim():""};
-  const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i));
+  const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||tam.match(SZ)||t.match(SZ));
   const size=sm?sm[1]+"."+sm[2]:null;const sabor=line("sabor");const ns=norm(sabor||t);
   const tl=/\b(tres|3)\s*leche/.test(ns);
   const shape=/rectang|cuadrad/.test(n)?"rectangular":(/mini ?mini/.test(n)||size==="1.8")?"mini":"redonda";
