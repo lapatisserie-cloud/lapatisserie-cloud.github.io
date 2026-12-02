@@ -228,7 +228,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
       <div><h2 style="font-size:20px;margin:0 0 8px">Por vendedora</h2><div class="bars" id="bysel"></div>
         <button class="copy" id="cp" style="margin-top:14px">Copiar resumen para WhatsApp</button><p class="msg" id="cmsg"></p></div>
     </div>
-    <h2 style="font-size:20px;margin:26px 0 8px" id="sabt">Lo que quedó por sabor</h2><div id="sabq"></div>
+    <h2 style="font-size:20px;margin:26px 0 8px" id="sabt">Lo que quedó</h2><div id="sabq"></div>
   </section>
 </main>
 
@@ -449,7 +449,10 @@ function renderSab(){
   const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);const pd=d0.toISOString().slice(0,10);
   $("sabt").textContent="Lo que quedó anoche ("+pd.split("-").reverse().slice(0,2).join("/")+")";
   const fe=pd.split("-").reverse().slice(0,2).join("/");sabTxt={};
-  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+Object.keys(FLAV).map(k=>{const vals=flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]);const tot=counted(pd,k)||0;
+  const cards=Object.keys(FLAV).map(k=>[k,flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]),counted(pd,k)||0]);
+  for(const [g,list] of GROUPS){const ps=list.filter(k=>count[k]&&!FLAV[k]);if(!ps.length)continue;
+    const vals=ps.map(k=>[k,counted(pd,k)]);cards.push([g==="Tortas"?"Otras tortas":g,vals,vals.reduce((a,[,v])=>a+(Number(v)||0),0)])}
+  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.map(([k,vals,tot])=>{
     sabTxt[k]=`*${k}* (quedaron ${fe}) — Total: ${tot}\n`+vals.map(([x,v])=>`${x}: ${v==null?0:v}`).join("\n");
     return `<div class="sq"><div class="sqh"><b>${esc(k)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(k)}" style="margin-left:8px">📋 Copiar</button></span></div><div class="sql">${vals.map(([x,v])=>`<span class="sqi">${esc(x)} <b>${v==null?0:v}</b></span>`).join("")}</div></div>`}).join("")}
 const mItems=id=>((mesas[id]||{}).items||[]).filter(i=>Number(i.cantidad)>0);
