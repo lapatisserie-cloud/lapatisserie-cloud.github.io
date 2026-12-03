@@ -170,7 +170,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
 
   <div class="top">
     <div class="brand"><img src="logo-192.png" alt="" class="logo"><div><h1>La Patisserie <span class="xm">🎄</span></h1></div></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button><button class="ebtn" data-tab="x" aria-label="Precios (con clave)">🔒 Precios</button></div>
   </div>
   <div class="luces" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
   <nav role="tablist">
@@ -222,6 +222,12 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Quedaron</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
     </table></div>
+  </section>
+
+  <section id="tx" hidden>
+    <h2 style="font-size:22px;margin:0 0 4px">Precios</h2>
+    <p class="note">Cambia el número y toca fuera de la casilla: se guarda solo y desde ese momento las ventas usan el precio nuevo. Las ventas viejas no cambian.</p>
+    <p class="msg" id="xmsg"></p><div id="xlist"></div>
   </section>
 
   <section id="te" hidden>
@@ -529,8 +535,13 @@ function renderMesas(){
     <p class="minfo">ⓘ La forma de pago se elige al cobrar.</p>
     ${it.length?`<button class="del" data-mv="${selM}" style="width:100%;margin-top:10px">${open["v"+selM]?"¿Seguro? Toca otra vez para vaciar":(isB(selM)?"Vaciar esta cuenta (error)":"Vaciar mesa (se fueron / fue un error)")}</button>`:""}
     ${showK?`<p class="lbl" style="margin-top:16px">Toca lo que piden</p>`+GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>{const q=(it.find(i=>i.producto===k)||{}).cantidad;return `<button class="key" data-mk="${esc(k)}">${q?`<span class="q">${q}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`}).join("")}</div></div>`).join(""):""}`}
-function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e"])$("t"+x).hidden=x!==t;render()}
-function render(){renderMesasSafe();renderSell();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}if(!$("te").hidden)renderEnc()}
+function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e","x"])$("t"+x).hidden=x!==t;render()}
+function renderPrecios(){if(!pin){$("xlist").innerHTML=`<button class="go" data-tab="x" style="max-width:340px">🔒 Entrar con la clave</button>`;return}
+  if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.pp!=null)return;
+  const inG=new Set(GROUPS.flatMap(g=>g[1])),otros=Object.keys(price).filter(k=>!inG.has(k)).sort();
+  const row=k=>`<div class="line" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(k)}</span><span style="display:flex;align-items:center;gap:6px"><input data-pp="${esc(k)}" type="number" inputmode="numeric" min="0" value="${price[k]}" style="width:8em;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:right;background:var(--rasp2);color:var(--ink);min-height:40px"> Bs</span></div>`;
+  $("xlist").innerHTML=GROUPS.concat(otros.length?[["Otros",otros]]:[]).map(([g,l])=>{const ks=l.filter(k=>price[k]!=null);return ks.length?`<div class="grp"><h2>${esc(g)}</h2>${ks.map(row).join("")}</div>`:""}).join("")}
+function render(){renderMesasSafe();renderSell();if(!$("tx").hidden)renderPrecios();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}if(!$("te").hidden)renderEnc()}
 function renderMesasSafe(){try{renderMesas()}catch(e){}}
 
 /* ENCARGOS */
@@ -598,6 +609,14 @@ async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try
   if(ok===false){alert("Clave incorrecta.");return}pin=p;armLock();render()}
 $("etxt").addEventListener("input",()=>encRead($("etxt").value));
 $("eres").addEventListener("change",e=>{const i=e.target.dataset.edeco;if(i==null)return;const x=encMsgs[Number(i)];if(!x)return;x.deco=Math.max(0,Math.round(Number(e.target.value)||0));x.total=x.base+x.deco;renderEnc()});
+$("xlist").addEventListener("change",async e=>{const k=e.target.dataset.pp;if(k==null)return;const v=Math.round(Number(e.target.value));
+  if(!(v>=0)||e.target.value===""){e.target.value=price[k];return}if(v===price[k])return;
+  if(!pin){alert("Vuelve a poner la clave.");e.target.value=price[k];return}
+  if(!SB||!navigator.onLine){alert("Hace falta internet para cambiar precios.");e.target.value=price[k];return}
+  if(!confirm(k+": "+bs(price[k])+" → "+bs(v)+"\n¿Cambiar el precio?")){e.target.value=price[k];return}
+  let ok=false,msg="";try{const r=await SB.rpc("poner_precio",{p_producto:k,p_precio:v,p_pin:pin});ok=!r.error&&r.data!==false;msg=r.error?r.error.message:""}catch(er){msg=String(er)}
+  if(!ok){alert("No se pudo guardar el precio. "+(msg.includes("poner_precio")?"Falta un paso en Supabase (avísale a Paola).":msg));e.target.value=price[k];return}
+  price[k]=v;$("xmsg").textContent="✓ "+k+" ahora cuesta "+bs(v)+".";e.target.blur();render()});
 $("edate").addEventListener("change",e=>{if(e.target.value){encDay=e.target.value;renderEnc()}});
 $("ebus").addEventListener("click",()=>{const v=$("edate").value;if(v)encDay=v;renderEnc();$("eres").scrollIntoView({behavior:"smooth",block:"start"})});
 $("eclr").addEventListener("click",()=>{$("etxt").value="";$("efile").value="";encMsgs=[];encRead("")});
@@ -639,7 +658,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
     if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
     queue({t:"qs",row:{fecha:day,clave:cl}});renderProd();status();await flush();status();return}
-  if(d.tab){if(d.tab==="e"&&!pin){await encUnlock();if(!pin)return}showTab(d.tab);return}
+  if(d.tab){if((d.tab==="e"||d.tab==="x")&&!pin){await encUnlock();if(!pin)return}showTab(d.tab);return}
   if(b.id==="eunl"){await encUnlock();return}
   if(b.id==="esave"){await encSave();return}
   if(d.ehd){open["eh"+d.ehd]=!open["eh"+d.ehd];renderEnc();return}
