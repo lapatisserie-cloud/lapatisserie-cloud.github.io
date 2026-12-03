@@ -490,17 +490,18 @@ function vBadge(k){if(!count[k]||GROUPS[3][1].includes(k))return "";
   return out.length?`<div style="margin-top:4px">${out.join("")}</div>`:""}
 let sabTxt={};
 function renderSab(){try{renderVenc()}catch(e){}
-  const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-1);const pd=d0.toISOString().slice(0,10);
-  $("sabt").textContent="Lo que quedó anoche ("+pd.split("-").reverse().slice(0,2).join("/")+")";
-  const fe=pd.split("-").reverse().slice(0,2).join("/");sabTxt={};
-  const sub=k=>{const vals=FLAV[k]?flavOf(pd,k).map(x=>[x,val(pd,k+"|"+x,"contadas")]):null;return{k,vals,tot:FLAV[k]?counted(pd,k)||0:Number(counted(pd,k))||0}};
+  const fe=fdia(day);sabTxt={};
+  $("sabt").innerHTML="Disponible ("+fe+")<span style=\"display:block;font:400 13px Inter,sans-serif;color:var(--mute);margin-top:2px\">Lo que debería haber: lo de anoche + lo producido hoy − lo vendido. Cuando cuentan en la noche, usa lo contado.</span>";
+  const n0=v=>Math.max(0,Math.round(Number(v)||0));
+  const sub=k=>{const r=rowFor(day,k),tot=n0(r.c!=null?r.c:r.deb);
+    const vals=FLAV[k]?flavOf(day,k).map(x=>{const c=val(day,k+"|"+x,"contadas");return[x,n0(c!=null?c:flavRow(day,k,x).deb)]}):null;return{k,vals,tot}};
   const flat=ks=>ks.filter(k=>count[k]&&!FLAV[k]);
   const cards=[["Tortas completas",GROUPS[0][1].filter(k=>FLAV[k]).map(sub)],
     ["Bandejas y tortas heladas",GROUPS[1][1].filter(k=>FLAV[k]||count[k]).map(sub)],
     ["Dulces",flat(GROUPS[0][1].concat(GROUPS[2][1])).map(sub)],
     ["Cajas, bebidas y extras",flat(GROUPS[3][1]).map(sub)]];
   $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo (sin cajas ni bebidas)</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
-    sabTxt[t]=`*${t}* (quedaron ${fe}) — Total: ${tot}\n`+subs.map(x=>x.vals?`${x.k} (${x.tot}): `+x.vals.map(([f,v])=>`${f} ${v==null?0:v}`).join(" · "):`${x.k}: ${x.tot}`).join("\n");
+    sabTxt[t]=`*${t}* (disponible ${fe}) — Total: ${tot}\n`+subs.map(x=>x.vals?`${x.k} (${x.tot}): `+x.vals.map(([f,v])=>`${f} ${v==null?0:v}`).join(" · "):`${x.k}: ${x.tot}`).join("\n");
     const chips=v=>v.map(([f,n])=>`<span class="sqi">${esc(f)} <b>${n==null?0:n}</b></span>`).join("");
     return `<div class="sq"><div class="sqh"><b class="sqt">${esc(t)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(t)}" style="margin-left:8px">📋 Copiar</button></span></div>`+
       (subs.some(x=>x.vals)?subs.map(x=>x.vals?`<div class="sqs"><span>${esc(x.k)}</span><b>${x.tot}</b></div><div class="sql">${chips(x.vals)}</div>`:`<div class="sql" style="margin-top:8px">${chips([[x.k,x.tot]])}</div>`).join(""):`<div class="sql">${chips(subs.map(x=>[x.k,x.tot]))}</div>`)+`</div>`}).join("")}
