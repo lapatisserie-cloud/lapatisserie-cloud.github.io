@@ -557,7 +557,7 @@ function encParse(m){const t=m.text,n=norm(t);
   const line=k=>{const r=t.match(new RegExp("^\\s*"+k+"[^:\\n]*:\\s*(.*)$","im"));return r?r[1].trim():""};
   const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||tam.match(SZ)||t.match(SZ));
   const size=sm?sm[1]+"."+sm[2]:null;const sabor=line("sabor");const ns=norm(sabor||t);
-  const ESP=["chocobrownie","vainilla fresa","tres leches fresa","3 leches fresa","parchita","melocoton","selva negra","tiramisu","snicker","pinguin","naranja","ponche de crema","vainilla coco","frambuesa","samba","brigadeiro","almendra","oreo max"],PREM=["pistacho","ferrero","pirulin"];
+  const ESP=["chocobrownie","vainilla fresa","tres leches fresa","3 leches fresa","parchita","melocoton","selva negra","tiramisu","snicker","pinguin","naranja","ponche de crema","vainilla coco","frambuesa","samba","brigadeiro","almendra","oreo max","panque","pancake","marmol"],PREM=["pistacho","ferrero","pirulin"];
   const beso=/beso de angel/.test(ns),prem=PREM.some(x=>ns.includes(x)),esp=!prem&&!beso&&ESP.some(x=>ns.includes(x));
   const tl=!esp&&/\b(tres|3)\s*leche/.test(ns);
   const shape=/rectang|cuadrad/.test(n)?"rectangular":(/mini ?mini/.test(n)||size==="1.8")?"mini":"redonda";
