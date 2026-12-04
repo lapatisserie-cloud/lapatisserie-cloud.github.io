@@ -735,10 +735,10 @@ function parsePg(){const C=cands();pgRows=[];
   let sec=[],secF=null;/* título de sección (ej. "Tortas Rectangulares") se aplica a las líneas de abajo hasta una línea en blanco */
   for(const raw of $("pgt").value.split(/\n/)){const l=raw.replace(/[:=*•\-–]+/g," ").replace(/\b[xX]\s*(?=\d)|(?<=\d)\s*[xX]\b/g," ").replace(/\s+/g," ").trim();if(!l){sec=[];secF=null;continue}
     let m=l.match(/^\+?\s*(\d+)\s+(.+)$/)||l.match(/^(.+?)\s+\+?\s*(\d+)$/);
-    if(!m){const hw=norm(l).split(" ").filter(Boolean).map(w=>w.replace(/(es|s)$/,""));
+    if(!m||/^\d+[.,]\d/.test(l)&&!/\s\+?\d+$/.test(l)){const nl=norm(l).replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)\s*(kg|k)\b/g,"$1 kg"),ws=nl.split(" ").filter(Boolean),sz=ws.find(t=>/^\d\.\d$/.test(t)),hw=ws.filter(t=>t!==sz&&t!=="kg"&&t!=="de").map(t=>t.replace(/(es|s)$/,""));
       if(hw.length&&hw.every(t=>["torta","bandeja","helada","premium","especial","tradicional","rectangular","rectangulare","redonda","mini","completa","panque"].includes(t))){
-        const has=t=>hw.includes(t);sec=hw.filter(t=>["premium","especial","tradicional","redonda","mini","panque"].includes(t)).concat(has("rectangular")||has("rectangulare")?["rectangular"]:[]);
-        secF=has("helada")?(k=>/helada/.test(k)):has("bandeja")?(k=>/^Bandeja/.test(k)):has("torta")?(k=>/^Torta /.test(k)&&!/helada/.test(k)):null;
+        const has=t=>hw.includes(t);sec=hw.filter(t=>["premium","especial","tradicional","redonda","mini","panque"].includes(t)).concat(has("rectangular")||has("rectangulare")?["rectangular"]:[]).concat(sz?[sz]:[]);sec=[...new Set(sec)];
+        secF=has("helada")?(k=>/helada/.test(k)):has("bandeja")?(k=>/^Bandeja/.test(k)):(has("torta")||has("redonda")||has("rectangular")||has("rectangulare")||has("mini"))?(k=>/^Torta /.test(k)&&!/helada/.test(k)):null;
         pgRows.push({raw:l,n:null,opts:[],hdr:true});continue}
       pgRows.push({raw:l,n:null,opts:[]});continue}
     let n,name;if(/^\d+$/.test(m[1])){n=+m[1];name=m[2]}else{n=+m[2];name=m[1]}
@@ -746,6 +746,7 @@ function parsePg(){const C=cands();pgRows=[];
     const hel=w.includes("helada")||(secF&&secF("Torta helada")&&!secF("Bandeja tradicional")&&!secF("Torta redonda 2.5 kg"));
     const CC=(secF?C.filter(c=>secF(c.key.split("|")[0])):C).filter(c=>hel||!/helada/.test(c.key.split("|")[0]));/* heladas solo si lo dicen */
     let sc=CC.map(c=>({...c,s:score(c,w)})).filter(c=>c.s!=null).sort((a,b)=>a.s-b.s);
+    if(!sc.length&&secF){const w2=w0.concat(sec.filter(t=>!w0.includes(t)&&!/^\d/.test(t)&&secF("Bandeja tradicional")));sc=C.filter(c=>hel||!/helada/.test(c.key)).map(c=>({...c,s:score(c,w0)})).filter(c=>c.s!=null).sort((a,b)=>a.s-b.s)}/* si en la sección no existe (ej. Mil hojas bajo Bandejas), busca en todo */
     if(!sc.length)sc=CC.filter(c=>c.P.concat(c.F).some(t=>w.includes(t))&&c.F.some(t=>w.includes(t))).map(c=>({...c,s:9}));
     const best=sc.length&&(sc.length===1||sc[0].s<sc[1].s)?sc[0]:null;
     pgRows.push({raw:l,n,opts:best?[best]:sc.slice(0,12),pick:best?best.key:""})}
