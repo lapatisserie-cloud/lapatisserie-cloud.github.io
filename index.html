@@ -569,15 +569,17 @@ function encParse(m){const t=m.text,n=norm(t);
   const line=k=>{const r=t.match(new RegExp("^\\s*"+k+"[^:\\n]*:\\s*(.*)$","im"));return r?r[1].trim():""};
   const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||tam.match(SZ)||t.match(SZ));
   const size=sm?sm[1]+"."+sm[2]:null;const sabor=line("sabor");const ns=norm(sabor||t);
-  const ESP=["chocobrownie","vainilla fresa","tres leches fresa","3 leches fresa","parchita","melocoton","selva negra","tiramisu","snicker","pinguin","naranja","ponche de crema","vainilla coco","frambuesa","samba","brigadeiro","almendra","oreo max","panque","pancake","marmol"],PREM=["pistacho","ferrero","pirulin"];
-  const beso=/beso de angel/.test(ns),prem=PREM.some(x=>ns.includes(x)),esp=!prem&&!beso&&ESP.some(x=>ns.includes(x));
-  const tl=!esp&&/\b(tres|3)\s*leche/.test(ns);
+  const ESP=["chocobrownie","vainilla fresa","parchita","melocoton","selva negra","tiramisu","snicker","pinguin","naranja","ponche de crema","vainilla coco","frambuesa","samba","brigadeiro","almendra","oreo max","panque","pancake","marmol"],PREM=["pistacho","ferrero","pirulin"];
+  ESP.push("fresa");
+  const NOM={"chocobrownie":"Chocobrownie","vainilla fresa":"Vainilla fresa","tres leches fresa":"Tres leches fresa","3 leches fresa":"Tres leches fresa","parchita":"Parchita","melocoton":"Melocotón","selva negra":"Selva negra","tiramisu":"Tiramisú","snicker":"Snicker","pinguin":"Pingüinito","naranja":"Naranja","ponche de crema":"Ponche de crema","vainilla coco":"Vainilla coco","frambuesa":"Frambuesa","samba":"Samba","brigadeiro":"Brigadeiro","almendra":"Almendras","oreo max":"Oreo Max","panque":"Panqué","pancake":"Pancake","marmol":"Marmoleada","fresa":"Fresas","pistacho":"Pistacho","ferrero":"Ferrero","pirulin":"Pirulín"};
+  const beso=/beso de angel/.test(ns),pk=PREM.find(x=>ns.includes(x)),prem=!!pk,ek=!prem&&!beso?ESP.find(x=>ns.includes(x)):null,esp=!!ek;
+  const tl=!beso&&/\b(tres|3)\s*leche/.test(ns);
   const shape=/rectang|cuadrad/.test(n)?"rectangular":(/mini ?mini/.test(n)||size==="1.8")?"mini":"redonda";
   const prod=shape==="mini"?"Torta mini mini 1.8 kg":"Torta "+shape+" "+size+" kg";
   const warn=[];let p=price[prod];if(!size&&shape!=="mini")warn.push("No encontré el tamaño.");else if(p==null)warn.push("No tengo precio para "+prod+".");
   let domo=0;if(tl||beso){domo=DOMO[size]||0;if(shape!=="redonda")warn.push((beso?"Beso de ángel":"Tres leches")+" solo puede ser redonda.")}
   const USD=1100,EX={"2.5":8,"3.5":10,"4.5":12,"5.5":14},BESO={"2.5":4400,"3.5":6600,"4.5":8800,"5.5":11000};
-  let extra=0,tipo="";if(beso){extra=BESO[size]||0;tipo="beso de ángel"}else if(prem||esp){const u=EX[size];if(u==null)warn.push("No tengo el extra "+(prem?"premium":"especial")+" para ese tamaño.");else{extra=(u+(prem?2:0))*USD;tipo=prem?"premium":"especial";const mitad=n.match(/solo\s+(relleno|decoracion)/);if(esp&&mitad){extra=Math.round(extra/2);tipo+=" (solo "+mitad[1].replace("decoracion","decoración")+", mitad)"}}}
+  let extra=0,tipo="";if(beso){extra=BESO[size]||0;tipo="beso de ángel"}else if(prem||esp){const u=EX[size];if(u==null)warn.push("No tengo el extra "+(prem?"premium":"especial")+" para ese tamaño.");else{extra=(u+(prem?2:0))*USD;const nom=NOM[pk||ek]||"";tipo=nom+" ("+(prem?"premium":"especial")+")";const mitad=n.match(/solo\s+(relleno|decoracion)/);if(mitad){extra=Math.round(extra/2);tipo=nom+" solo "+mitad[1].replace("decoracion","decoración")+" ("+(prem?"premium":"especial")+", mitad)"}}}
   let caja=null;if(!/sin\s+caja/.test(n)&&/\bcaja/.test(n)){caja=/caja\s+grande/.test(n)?"Caja grande":/caja\s+(peque|chiqu|mini)/.test(n)?"Caja":(shape==="redonda"&&size==="2.5")?"Caja":"Caja grande"}
   const cp=caja?(price[caja]!=null?price[caja]:caja==="Caja"?2000:2500):0;
   let debe=null,debeTxt="";const dl=t.split("\n").find(l=>/\b(debe|falta|resta|abon)/i.test(norm(l)));
