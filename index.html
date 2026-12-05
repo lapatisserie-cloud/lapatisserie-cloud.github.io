@@ -572,9 +572,9 @@ function encParse(m){const t=m.text,n=norm(t);
   const line=k=>{const r=t.match(new RegExp("^\\s*"+k+"[^:\\n]*:\\s*(.*)$","im"));return r?r[1].trim():""};
   const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||tam.match(SZ)||t.match(SZ));
   const size=sm?sm[1]+"."+sm[2]:null;const sabor=line("sabor");const ns=norm(sabor||t);
-  const ESP=["chocobrownie","vainilla fresa","parchita","melocoton","selva negra","tiramisu","snicker","pinguin","naranja","ponche de crema","vainilla coco","frambuesa","samba","brigadeiro","almendra","oreo max","panque","pancake","marmol"],PREM=["pistacho","ferrero","pirulin"];
+  const ESP=["chocobrownie","vainilla fresa","parchita","melocoton","selva negra","tiramisu","snicker","pinguin","naranja","ponche de crema","vainilla coco","bienmesabe","bien me sabe","frambuesa","samba","brigadeiro","almendra","oreo max","panque","pancake","marmol"],PREM=["pistacho","ferrero","pirulin"];
   ESP.push("fresa");
-  const NOM={"chocobrownie":"Chocobrownie","vainilla fresa":"Vainilla fresa","tres leches fresa":"Tres leches fresa","3 leches fresa":"Tres leches fresa","parchita":"Parchita","melocoton":"Melocotón","selva negra":"Selva negra","tiramisu":"Tiramisú","snicker":"Snicker","pinguin":"Pingüinito","naranja":"Naranja","ponche de crema":"Ponche de crema","vainilla coco":"Vainilla coco","frambuesa":"Frambuesa","samba":"Samba","brigadeiro":"Brigadeiro","almendra":"Almendras","oreo max":"Oreo Max","panque":"Panqué","pancake":"Pancake","marmol":"Marmoleada","fresa":"Fresas","pistacho":"Pistacho","ferrero":"Ferrero","pirulin":"Pirulín"};
+  const NOM={"chocobrownie":"Chocobrownie","vainilla fresa":"Vainilla fresa","tres leches fresa":"Tres leches fresa","3 leches fresa":"Tres leches fresa","parchita":"Parchita","melocoton":"Melocotón","selva negra":"Selva negra","tiramisu":"Tiramisú","snicker":"Snicker","pinguin":"Pingüinito","naranja":"Naranja","ponche de crema":"Ponche de crema","vainilla coco":"Vainilla coco","bienmesabe":"Bienmesabe","bien me sabe":"Bienmesabe","frambuesa":"Frambuesa","samba":"Samba","brigadeiro":"Brigadeiro","almendra":"Almendras","oreo max":"Oreo Max","panque":"Panqué","pancake":"Pancake","marmol":"Marmoleada","fresa":"Fresas","pistacho":"Pistacho","ferrero":"Ferrero","pirulin":"Pirulín"};
   const beso=/beso de angel/.test(ns),pk=PREM.find(x=>ns.includes(x)),prem=!!pk,ek=!prem&&!beso?ESP.find(x=>ns.includes(x)):null,esp=!!ek;
   const tl=!beso&&/\b(tres|3)\s*leche/.test(ns);
   const shape=/rectang|cuadrad/.test(n)?"rectangular":(/mini ?mini/.test(n)||size==="1.8")?"mini":"redonda";
@@ -717,7 +717,7 @@ function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
 let hlT=null;
 const STOP=new Set(["de","con","la","el","las","los","y","torta","tortas","kg","kilo","kilos"]);
-const ALIAS=[[/\bchoco ?choco\b/g,"chocolate"],[/\bgalack\b/g,"galak"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
+const ALIAS=[[/\bbien ?me ?sabe\b/g,"vainilla coco"],[/\bchoco ?oreo\b/g,"chocooreo"],[/\bchoco ?choco\b/g,"chocolate"],[/\bgalack\b/g,"galak"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
 const tk=x=>{let t=norm(x).replace(/[()]/g," ").replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)(kg|k)\b/g,"$1 kg");for(const [a,b] of ALIAS)t=t.replace(a,b);
   return t.split(" ").filter(w=>w&&!STOP.has(w)).map(w=>w==="3"?"tres":w.length>3?w.replace(/(es|s)$/,"").replace(/e$/,""):w).map(w=>w==="choco"?"chocolat":w==="pinguinito"?"pinguino":w).flatMap(w=>/^choco.{3,}/.test(w)&&w!=="chocolat"?[w,w.slice(5)]:[w])};
 const sing=tk;
@@ -735,7 +735,7 @@ function parsePg(){const C=cands();pgRows=[];
   let sec=[],secF=null;/* título de sección (ej. "Tortas Rectangulares") se aplica a las líneas de abajo hasta una línea en blanco */
   for(const raw of $("pgt").value.split(/\n/)){const l=raw.replace(/[:=*•\-–]+/g," ").replace(/\b[xX]\s*(?=\d)|(?<=\d)\s*[xX]\b/g," ").replace(/\s+/g," ").trim();if(!l){sec=[];secF=null;continue}
     let m=l.match(/^\+?\s*(\d+)\s+(.+)$/)||l.match(/^(.+?)\s+\+?\s*(\d+)$/);
-    if(!m||/^\d+[.,]\d/.test(l)&&!/\s\+?\d+$/.test(l)){const nl=norm(l).replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)\s*(kg|k)\b/g,"$1 kg"),ws=nl.split(" ").filter(Boolean),sz=ws.find(t=>/^\d\.\d$/.test(t)),hw=ws.filter(t=>t!==sz&&t!=="kg"&&t!=="de").map(t=>t.replace(/(es|s)$/,""));
+    if(!m||/^\d+[.,]\d/.test(l)&&!/\s\+?\d+$/.test(l)){const nl=norm(l).replace(/\bmini ?cake\b/g,"redonda").replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)\s*(kg|k)\b/g,"$1 kg"),ws=nl.split(" ").filter(Boolean),sz=ws.find(t=>/^\d\.\d$/.test(t)),hw=ws.filter(t=>t!==sz&&t!=="kg"&&t!=="de").map(t=>t.replace(/(es|s)$/,""));
       if(hw.length&&hw.every(t=>["torta","bandeja","helada","premium","especial","tradicional","rectangular","rectangulare","redonda","mini","completa","panque"].includes(t))){
         const has=t=>hw.includes(t);sec=hw.filter(t=>["premium","especial","tradicional","redonda","mini","panque"].includes(t)).concat(has("rectangular")||has("rectangulare")?["rectangular"]:[]).concat(sz?[sz]:[]);sec=[...new Set(sec)];
         secF=has("helada")?(k=>/helada/.test(k)):has("bandeja")?(k=>/^Bandeja/.test(k)):(has("torta")||has("redonda")||has("rectangular")||has("rectangulare")||has("mini"))?(k=>/^Torta /.test(k)&&!/helada/.test(k)):null;
