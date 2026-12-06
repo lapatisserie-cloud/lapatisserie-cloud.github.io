@@ -568,7 +568,12 @@ function encSplit(txt){txt=txt.replace(/\r/g,"").replace(/[‎‏‪-‮]/g,"");
   return out}
 function encParse(m){const t=m.text,n=norm(t);
   const SZ=/(?<![\d.,])([1-5])\s*[.,]\s*([58])(?![\d])\s*(?:k(?:g|ilo)s?\b)?/i;
-  if(!(/tama[nñ]o|\d\s*(?:[.,]\d)?\s*k(?:g|ilo)/i.test(t)||SZ.test(t))||!/sabor|tama/i.test(n))return null;
+  if(!(/tama[nñ]o|\d\s*(?:[.,]\d)?\s*k(?:g|ilo)/i.test(t)||SZ.test(t))||!/sabor|tama/i.test(n)){
+    /* encargo escrito corto (ej. "0424... rectangular dama retira mañana"): se cuenta y se pide el precio a mano */
+    if(!(/\bretira|\bencargo|\bpedido/.test(n)&&/\b(torta|rectangular|redonda|cuadrada|mini|bandeja|helada)/.test(n)))return null;
+    const sm2=t.match(SZ),sz2=sm2?sm2[1]+"."+sm2[2]:"2.5",/* sin tamaño = 2.5 (ej. "rectangular" a secas) */sh2=/rectangular|cuadrada/.test(n)?"rectangular":/mini/.test(n)?"mini":/redonda/.test(n)?"redonda":null;
+    const pr2=sz2&&sh2?(sh2==="mini"?"Torta mini mini 1.8 kg":"Torta "+sh2+" "+sz2+" kg"):null,p2=pr2?price[pr2]||0:0;
+    return{...m,prod:pr2||"Encargo incompleto",sabor:"(sin sabor)",tl:false,domo:0,extra:0,tipo:"",caja:null,cp:0,precio:p2,total:p2,base:p2,deco:0,warn:[(pr2?"No dice el sabor.":"No dice tamaño ni sabor: escribe el precio en + Extra.")+(pr2?" Si lleva más, súmalo en + Extra.":"")],debe:0,debeTxt:""}}
   const line=k=>{const r=t.match(new RegExp("^\\s*"+k+"[^:\\n]*:\\s*(.*)$","im"));return r?r[1].trim():""};
   const tam=line("tama")||t;const sm=(tam.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||t.match(/(\d)\s*[.,]\s*(\d)\s*k/i)||tam.match(SZ)||t.match(SZ));
   const size=sm?sm[1]+"."+sm[2]:null;const sabor=line("sabor");const ns=norm(sabor||t);
@@ -639,7 +644,7 @@ async function unzipTxt(buf){const v=new DataView(buf),u=new Uint8Array(buf);let
 async function encSave(){if(!pin){alert("Vuelve a poner la clave.");return}
   const L=encMsgs.filter(x=>(x.fecha||day)===encDay);if(!L.length)return;
   const vals={"Encargos|N":L.length,"Encargos|Bs":Math.round(L.reduce((a,x)=>a+x.total,0)-L.reduce((a,x)=>a+(x.debe||0),0)),"Encargos|Caja":L.filter(x=>x.caja==="Caja").length,"Encargos|Caja grande":L.filter(x=>x.caja==="Caja grande").length,"Encargos|Debe":Math.round(L.reduce((a,x)=>a+(x.debe||0),0))};
-  const corto=x=>{const sz=(x.prod.match(/\d\.\d/)||[""])[0];return (sz+" "+(x.sabor==="(sin sabor)"?"":x.sabor.toLowerCase())+(/rectangular/.test(x.prod)?" rect":/mini/.test(x.prod)?" mini":"")+(x.deco?" (+extra "+bs(x.deco)+")":"")).replace(/\s+/g," ").replace(/\|/g," ").trim()};
+  const corto=x=>{const sz=(x.prod.match(/\d\.\d/)||[""])[0];return (sz+" "+(x.sabor==="(sin sabor)"?"":x.sabor.toLowerCase())+(/rectangular/.test(x.prod)?" rect":/mini/.test(x.prod)?" mini":"")+(x.deco?" (+extra "+bs(x.deco)+")":"")).replace(/\s+/g," ").replace(/\|/g," ").trim()||"encargo sin datos"+(x.deco?" (+extra "+bs(x.deco)+")":"")};
   const cnt2={};for(const x of L){const k=corto(x);cnt2[k]=(cnt2[k]||0)+1}
   for(const k of Object.keys(cnt[encDay]||{}))if(k.startsWith("Encargos|L|")&&!(k.slice(11) in cnt2)&&val(encDay,k,"producidas")!=null)vals[k]=null;
   for(const k in cnt2)vals["Encargos|L|"+k]=cnt2[k];
