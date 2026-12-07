@@ -300,7 +300,9 @@ const ve=(off=0)=>{const d=new Date(Date.now()-4*3600e3+off*864e5);return d.toIS
 const FIJAN=["Marlene","Paola"];let pinS=(()=>{try{const v=localStorage.getItem("pt_seller");return FIJAN.includes(v)?v:null}catch(e){return null}})();
 let editing=null,day=ve(),sales=[],cnt={},price={},count={},cart={},seller=pinS,pays=[],amt={},hl=null,autoUsd=true,open={},busy=false;
 $("day").value=day;
-const editable=()=>day===ve();
+/* ABIERTO=true: cualquiera puede corregir días pasados. Poner false para que solo con la clave (Paola y su mamá). */
+const ABIERTO=true;
+const editable=()=>day===ve()||ABIERTO||(typeof pin!=="undefined"&&!!pin);
 let tasa=(()=>{try{const t=JSON.parse(localStorage.getItem("pt_tasa"));return t&&t.v>0?t:null}catch(e){return null}})();
 async function getTasa(){try{const r=await fetch("https://ve.dolarapi.com/v1/dolares/oficial",{cache:"no-store"});const j=await r.json();const v=Number(j.promedio||j.venta||j.compra);if(v>0){tasa={v,f:j.fechaActualizacion||new Date().toISOString()};localStorage.setItem("pt_tasa",JSON.stringify(tasa))}}catch(e){}try{check()}catch(e){}}
 const up2=n=>Math.ceil(n*100-1e-9)/100;
