@@ -346,7 +346,7 @@ async function flush(){
       else if(op.t==="mesa")r=await SB.from("mesas").upsert(op.row);
       else if(op.t==="qs")r=await SB.rpc("quitar_sabor",{p_fecha:op.row.fecha,p_clave:op.row.clave});
       else if(op.t==="prod")r=await SB.rpc(op.row.campo==="danadas"?"poner_danadas":"poner_producidas",{p_fecha:op.row.fecha,p_clave:op.row.clave,p_valor:op.row.valor,p_pin:op.row.pin});
-      else{const row={fecha:op.row.fecha,clave:op.row.clave};for(const f of ["contadas"])if(f in op.row)row[f]=op.row[f];r=await SB.from("conteo").upsert(row)}
+      else if(!("contadas" in op.row))r={error:null};else r=await SB.rpc("poner_contadas",{p_fecha:op.row.fecha,p_clave:op.row.clave,p_valor:op.row.contadas,p_pin:pin||""});
     }catch(e){break}
     if(r.error){
       if(isNet(r.error))break;
@@ -448,9 +448,9 @@ function check(){const ks=Object.keys(cart),S=splitInfo();
   const onlyD=pays.length===1&&pays[0]==="Dólares";
   $("tot").textContent=onlyD&&tasa?usd(S.t/tasa.v):bs(S.t);
   $("tasa").innerHTML=pays.includes("Dólares")?(tasa?"<span>Tasa del Banco Central: "+tasa.v.toLocaleString("es-VE",{maximumFractionDigits:2})+" Bs</span>"+(onlyD?"<span>"+bs(S.t)+"</span>":""):"<span>Sin tasa del día todavía (hace falta internet).</span>"):"";
-  $("save").disabled=busy||!ks.length||!seller||!pays.length||!!S.err||!editable();
-  $("smsg").textContent=!editable()?"Ese día ya está cerrado. Solo se puede anotar el día de hoy.":ks.length&&(!seller||!pays.length)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pays.length?" y ":"")+(!pays.length?"forma de pago":"")+".":ks.length&&S.err?S.err:ks.length&&S.warn?S.warn:$("smsg").dataset.keep||"";
-  $("smsg").style.color=editable()&&ks.length&&seller&&pays.length&&!S.err&&S.warn?"var(--warn)":""}
+  $("save").disabled=busy||!ks.length||!seller||!pays.length||!!S.err||day!==ve();
+  $("smsg").textContent=day!==ve()?"Ese día ya está cerrado. Las ventas solo se anotan el día de hoy.":ks.length&&(!seller||!pays.length)?"Falta elegir "+(!seller?"vendedora":"")+(!seller&&!pays.length?" y ":"")+(!pays.length?"forma de pago":"")+".":ks.length&&S.err?S.err:ks.length&&S.warn?S.warn:$("smsg").dataset.keep||"";
+  $("smsg").style.color=day===ve()&&ks.length&&seller&&pays.length&&!S.err&&S.warn?"var(--warn)":""}
 function badge(r){if(r.c==null)return "";const d=r.c-r.deb;return d<0?`<span class="badge bad">Faltan ${-d}</span>`:d>0?`<span class="badge over">Sobran ${d}</span>`:`<span class="badge ok">Cuadra ✓</span>`}
 const inp=(f,k,v)=>`<input data-f="${f}" data-k="${esc(k)}" type="number" inputmode="numeric" min="0" value="${v??""}" ${editable()&&(f==="contadas"||pin)?"":"disabled"}>`;
 const TORTAS=/^Torta (redonda|rectangular) /,tGr=k=>/rectangular/.test(k)?"q":"r";let tSel={r:"Torta redonda 2.5 kg",q:"Torta rectangular 2.5 kg"};
