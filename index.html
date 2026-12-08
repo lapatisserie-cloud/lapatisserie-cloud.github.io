@@ -592,7 +592,8 @@ function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if
   // "30 kg de X" / "medio kilo de X"
   else if(m=t.match(new RegExp("^"+NUM+"\\s*"+U+"\\b\\s*(.*)$"))){q=nv(m[1]);u=uOf(m[2]);rest=m[3]}
   // "96 huevos" / "3 sacos de harina"
-  else if(m=t.match(new RegExp("^"+NUM+"\\s+(.*)$"))){q=nv(m[1]);rest=m[2];const c=rest.match(/^(sacos?|cartones?|cajas?|paquetes?|bolsas?|latas?|potes?|botellas?)\s+(?:de\s+)?(.*)$/);if(c){u=/^saco/.test(c[1])?"sacos":/^carton/.test(c[1])?"cartones":"unidades";rest=c[2]}}
+  else if(m=t.match(new RegExp("^"+NUM+"\\s+(.*)$"))){q=nv(m[1]);rest=m[2];const c=rest.match(/^(sacos?|cartones?|cajas?|paquetes?|bolsas?|latas?|potes?|botellas?)\s+(?:de\s+)?(.*)$/);if(c){u=/^saco/.test(c[1])?"sacos":/^carton/.test(c[1])?"cartones":"unidades";rest=c[2]}
+    const k=rest.match(new RegExp("\\s*(?:de\\s+)?"+NUM+"\\s*"+U+"\\b"));if(k){q=q*nv(k[1]);u=uOf(k[2]);rest=(rest.slice(0,k.index)+" "+rest.slice(k.index+k[0].length)).replace(/\s+/g," ").trim()}}
   else return {raw:line,err:"No encontré la cantidad."};
   if(u==="g"){q=q/1000;u="kg"}if(u==="ml"){q=q/1000;u="litros"}
   let n0=rest.replace(/^de\s+/,"").split(/[,;(]/)[0].replace(/\s+(para|que|pa)\s.*$/,"").trim();
