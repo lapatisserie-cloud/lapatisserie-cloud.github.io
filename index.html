@@ -572,9 +572,8 @@ function renderIns(){if(!pin){$("ilist").innerHTML=`<button class="go" data-tab=
   const L=insList();if(!L.length){$("ilist").innerHTML=`<p class="empty">Todavía no hay insumos. Agrega el primero abajo.</p>`;return}
   $("ilist").innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden">`+L.map(it=>{const k=esc(it.n),op=insOpen[it.n];
     return `<div style="border-bottom:1px solid var(--line);background:${op?"var(--bg)":"transparent"}"><button data-io="${k}" style="all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;font:16px Inter,sans-serif"><span>${op?"▾":"▸"} ${k}</span><b style="color:${it.q<=0?"var(--warn)":"var(--ink)"};white-space:nowrap">${fq(it.q)} ${esc(it.u)}</b></button>
-    ${op?`<div style="padding:0 12px 10px"><div style="display:flex;gap:6px"><input data-iq="${k}" type="text" inputmode="decimal" placeholder="¿Cuántos ${esc(it.u)}?" style="width:70px;flex:1 1 60px;min-width:0;font:16px Inter,sans-serif;padding:6px 8px;border:1px solid var(--line);border-radius:8px">
-      <button class="tog" data-ia="${k}" data-im="in" style="font-size:14px">+ Llegó</button><button class="tog" data-ia="${k}" data-im="out" style="font-size:14px">− Se usó</button><button class="tog" data-ia="${k}" data-im="set" style="font-size:14px">Hay</button></div>
-      <p class="note" style="margin:4px 0 6px;font-size:12px">"Hay": si cuentan y hay otra cantidad, escriban lo que hay de verdad y se corrige.</p>
+    ${op?`<div style="padding:0 12px 10px"><div style="display:flex;gap:14px"><button class="tog" data-ia="${k}" data-im="in" style="font-size:14px">+ Llegó</button><button class="tog" data-ia="${k}" data-im="out" style="font-size:14px">− Se usó</button><button class="tog" data-ia="${k}" data-im="set" style="font-size:14px">Hay</button></div>
+      <p class="note" style="margin:4px 0 6px;font-size:12px">"Hay" = cuentan y corrigen el total.</p>
       ${it.mov.slice().sort((a,b)=>String(b.fecha+b.creado).localeCompare(String(a.fecha+a.creado))).slice(0,15).map(x=>`<div class="meta" style="font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>${fdia(x.fecha)} · ${Number(x.cantidad)>=0?"+":"−"}${fq(Math.abs(Number(x.cantidad)))} ${esc(it.u)}${x.nota?" · "+esc(x.nota):""}</span><button class="tog" data-ix="${x.id}" aria-label="Borrar movimiento">✕</button></div>`).join("")}</div>`:""}</div>`}).join("")+`</div>`}
 function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if(!t)return null;
   const mode=/\b(se uso|se usaron|usaron|use|gast|salio|salieron|se fue)/.test(t)?"out":/\b(conte|quedan|queda|hay)\b/.test(t)?"set":"in";
@@ -620,10 +619,10 @@ $("ti").addEventListener("click",async e=>{const b=e.target.closest("button");if
   if(d.io!=null){insOpen[d.io]=!insOpen[d.io];renderIns();return}
   if(d.ix){if(!confirm("¿Borrar ese movimiento?"))return;try{const r=await SB.rpc("borrar_insumo",{p_pin:pin,p_id:Number(d.ix)});if(r.error){alert(r.error.message);return}}catch(er){alert("Sin internet.");return}await insLoad();return}
   if(d.ia!=null){const it=insList().find(x=>x.n===d.ia);if(!it)return;const inp=[...$("ti").querySelectorAll("[data-iq]")].find(x=>x.dataset.iq===d.ia);let v=num(inp&&inp.value);
-    if(inp&&!inp.value.trim()){const r=prompt((d.im==="in"?"¿Cuánto llegó?":d.im==="out"?"¿Cuánto se usó?":"¿Cuánto hay ahora de verdad?")+" ("+it.u+")");if(r==null)return;v=num(r)}
+    if(!inp||!inp.value.trim()){const r=prompt((d.im==="in"?"¿Cuánto llegó?":d.im==="out"?"¿Cuánto se usó?":"¿Cuánto hay ahora de verdad?")+" ("+it.u+")");if(r==null)return;v=num(r)}
     if(!(v>=0)||(d.im!=="set"&&!(v>0))){alert("Escribe la cantidad primero (ej. 1,2).");inp&&inp.focus();return}
     let c=d.im==="in"?v:d.im==="out"?-v:v-it.q,nota=d.im==="in"?"llegó":d.im==="out"?"se usó":"había "+fq(v);
-    if(d.im==="set"&&Math.abs(c)<1e-9){$("imsg").textContent="✓ "+it.n+": ya estaba en "+fq(v)+" "+it.u+".";inp.value="";return}
+    if(d.im==="set"&&Math.abs(c)<1e-9){$("imsg").textContent="✓ "+it.n+": ya estaba en "+fq(v)+" "+it.u+".";if(inp)inp.value="";return}
     if(d.im==="out"&&v>it.q+1e-9&&!confirm("Solo quedan "+fq(it.q)+" "+it.u+". ¿Anotar igual?"))return;
     if(await insMove(it.n,it.u,c,nota))$("imsg").textContent="✓ "+it.n+": "+(d.im==="set"?"ahora hay "+fq(v)+" "+it.u:nota+" "+fq(v)+" "+it.u)+" ("+fdia(day)+").";return}
   if(b.id==="ipeg"){$("ipbox").hidden=!$("ipbox").hidden;if(!$("ipbox").hidden){$("ipt").value="";$("ipl").innerHTML="";$("ipo").disabled=true;$("ipt").focus()}return}
