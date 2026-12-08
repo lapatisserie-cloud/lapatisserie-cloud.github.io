@@ -232,7 +232,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
 
   <section id="ti" hidden>
     <h2 style="font-size:22px;margin:0 0 4px">Insumos</h2>
-    <p class="note">Lo que llega y lo que se usa (harina, huevos, mantequilla…). Se anota en el día elegido arriba. Números con coma: 1,2 = un kilo 200.</p>
+    <p class="note">Lo que llega y lo que se usa (harina, huevos, mantequilla…). Toca un insumo para anotar. Se anota en el día elegido arriba. 1,2 = un kilo 200.</p>
     <button class="sab" id="ipeg" style="margin:0 0 10px">📋 Pegar mensaje</button>
     <div id="ipbox" hidden style="margin:0 0 14px"><textarea id="ipt" rows="4" placeholder="2 cajas de 15 kg de manteca&#10;30 kg de nevazúcar&#10;se usó 1 kilo 200 de manteca" style="width:100%;font:16px Inter,sans-serif;padding:10px;border:2px solid var(--rasp);border-radius:12px;background:var(--bg);color:var(--ink)"></textarea>
       <div id="ipl" style="margin:8px 0"></div><div style="display:flex;gap:8px"><button class="copy" id="ipc" style="flex:1">Cancelar</button><button class="go" id="ipo" style="flex:2" disabled>Anotar</button></div></div>
@@ -570,12 +570,12 @@ function renderIns(){if(!pin){$("ilist").innerHTML=`<button class="go" data-tab=
   if(insErr){$("ilist").innerHTML=`<p class="empty" style="color:var(--warn)">${/ver_insumos|function/i.test(insErr)?"Falta un paso en Supabase (el código de Insumos).":esc(insErr)}</p>`;return}
   if(insMov==null){$("ilist").innerHTML=`<p class="empty">Cargando…</p>`;return}
   const L=insList();if(!L.length){$("ilist").innerHTML=`<p class="empty">Todavía no hay insumos. Agrega el primero abajo.</p>`;return}
-  $("ilist").innerHTML=L.map(it=>{const k=esc(it.n),op=insOpen[it.n];
-    return `<div class="card" style="margin:0 0 10px;padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:17px">${k}</b><span style="font-size:20px;font-weight:700;color:${it.q<=0?"var(--warn)":"var(--ink)"}">Quedan ${fq(it.q)} ${esc(it.u)}</span></div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input data-iq="${k}" type="text" inputmode="decimal" placeholder="Cantidad (${esc(it.u)})" style="flex:1 1 110px;min-width:0;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px">
-      <button class="copy" data-ia="${k}" data-im="in">+ Llegó</button><button class="copy" data-ia="${k}" data-im="out">− Se usó</button><button class="copy" data-ia="${k}" data-im="set">Conté</button></div>
-    <button class="tog" data-io="${k}" style="margin-top:6px">Movimientos ${op?"▲":"▼"}</button>
-    ${op?`<div style="margin-top:6px">${it.mov.slice().sort((a,b)=>String(b.fecha+b.creado).localeCompare(String(a.fecha+a.creado))).slice(0,30).map(x=>`<div class="meta" style="font-size:14px;color:var(--ink);display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${fdia(x.fecha)} · ${Number(x.cantidad)>=0?"+":"−"}${fq(Math.abs(Number(x.cantidad)))} ${esc(it.u)}${x.nota?" · "+esc(x.nota):""}</span><button class="tog" data-ix="${x.id}" aria-label="Borrar movimiento">✕</button></div>`).join("")}</div>`:""}</div>`}).join("")}
+  $("ilist").innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden">`+L.map(it=>{const k=esc(it.n),op=insOpen[it.n];
+    return `<div style="border-bottom:1px solid var(--line);background:${op?"var(--bg)":"transparent"}"><button data-io="${k}" style="all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;font:16px Inter,sans-serif"><span>${op?"▾":"▸"} ${k}</span><b style="color:${it.q<=0?"var(--warn)":"var(--ink)"};white-space:nowrap">${fq(it.q)} ${esc(it.u)}</b></button>
+    ${op?`<div style="padding:0 12px 10px"><div style="display:flex;gap:6px"><input data-iq="${k}" type="text" inputmode="decimal" placeholder="${esc(it.u)}" style="width:70px;flex:1 1 60px;min-width:0;font:16px Inter,sans-serif;padding:6px 8px;border:1px solid var(--line);border-radius:8px">
+      <button class="tog" data-ia="${k}" data-im="in" style="font-size:14px">+ Llegó</button><button class="tog" data-ia="${k}" data-im="out" style="font-size:14px">− Se usó</button><button class="tog" data-ia="${k}" data-im="set" style="font-size:14px">Hay</button></div>
+      <p class="note" style="margin:4px 0 6px;font-size:12px">"Hay": si cuentan y hay otra cantidad, escriban lo que hay de verdad y se corrige.</p>
+      ${it.mov.slice().sort((a,b)=>String(b.fecha+b.creado).localeCompare(String(a.fecha+a.creado))).slice(0,15).map(x=>`<div class="meta" style="font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>${fdia(x.fecha)} · ${Number(x.cantidad)>=0?"+":"−"}${fq(Math.abs(Number(x.cantidad)))} ${esc(it.u)}${x.nota?" · "+esc(x.nota):""}</span><button class="tog" data-ix="${x.id}" aria-label="Borrar movimiento">✕</button></div>`).join("")}</div>`:""}</div>`}).join("")+`</div>`}
 function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if(!t)return null;
   const mode=/\b(se uso|se usaron|usaron|use|gast|salio|salieron|se fue)/.test(t)?"out":/\b(conte|quedan|queda|hay)\b/.test(t)?"set":"in";
   t=t.replace(/\b(se uso|se usaron|usaron|use|se gasto|se gastaron|gastaron|salio|salieron|se fue|conte|quedan|queda|hay|llego|llegaron|me llegaron|ayer|hoy)\b/g," ").replace(/\s+/g," ").trim();
@@ -605,7 +605,7 @@ const insWords=x=>norm(x).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!["de","del"
 function insGuess(n,u){const W=insWords(n);let best=null,bs=0;for(const it of insList()){const I=insWords(it.n),sc=W.filter(w=>I.some(v=>v===w||v.startsWith(w)||w.startsWith(v))).length/Math.max(1,Math.min(W.length,I.length));if(sc>bs){bs=sc;best=it}}return bs>=0.5?best.n:""}
 function ipParse(){const L=insList();ipRows=$("ipt").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const r=insParse(l);if(r&&!r.err)r.pick=insGuess(r.n,r.u);return r}).filter(Boolean);
   $("ipl").innerHTML=ipRows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(r.raw)}<br>`+(r.err?`<span style="color:var(--warn)">${r.err} No se anota.</span>`:
-    `<select data-ipm="${i}" style="font:15px Inter,sans-serif;padding:6px;border-radius:8px;border:1px solid var(--line)"><option value="in"${r.mode==="in"?" selected":""}>+ Llegó</option><option value="out"${r.mode==="out"?" selected":""}>− Se usó</option><option value="set"${r.mode==="set"?" selected":""}>Conté</option></select> <b>${fq(r.q)} ${esc(r.u)}</b> de
+    `<select data-ipm="${i}" style="font:15px Inter,sans-serif;padding:6px;border-radius:8px;border:1px solid var(--line)"><option value="in"${r.mode==="in"?" selected":""}>+ Llegó</option><option value="out"${r.mode==="out"?" selected":""}>− Se usó</option><option value="set"${r.mode==="set"?" selected":""}>Hay</option></select> <b>${fq(r.q)} ${esc(r.u)}</b> de
     <select data-ipi="${i}" style="font:15px Inter,sans-serif;padding:6px;border-radius:8px;border:1px solid var(--rasp);max-width:100%"><option value="">Nuevo: ${esc(r.n)}</option>${L.map(it=>`<option value="${esc(it.n)}"${it.n===r.pick?" selected":""}>${esc(it.n)} (${esc(it.u)})</option>`).join("")}</select>`+
     (()=>{const it=L.find(x=>x.n===r.pick);return it&&it.u!==r.u?`<br><span style="color:var(--warn)">Ojo: ${esc(it.n)} se lleva en ${esc(it.u)}.</span>`:""})())+`</div>`).join("");
   $("ipo").disabled=!ipRows.some(r=>!r.err)}
@@ -618,18 +618,19 @@ $("ipl").addEventListener("change",e=>{const d=e.target.dataset;if(d.ipi!=null){
 $("ti").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.io!=null){insOpen[d.io]=!insOpen[d.io];renderIns();return}
   if(d.ix){if(!confirm("¿Borrar ese movimiento?"))return;try{const r=await SB.rpc("borrar_insumo",{p_pin:pin,p_id:Number(d.ix)});if(r.error){alert(r.error.message);return}}catch(er){alert("Sin internet.");return}await insLoad();return}
-  if(d.ia!=null){const it=insList().find(x=>x.n===d.ia);if(!it)return;const inp=[...$("ti").querySelectorAll("[data-iq]")].find(x=>x.dataset.iq===d.ia);const v=num(inp&&inp.value);
+  if(d.ia!=null){const it=insList().find(x=>x.n===d.ia);if(!it)return;const inp=[...$("ti").querySelectorAll("[data-iq]")].find(x=>x.dataset.iq===d.ia);let v=num(inp&&inp.value);
+    if(inp&&!inp.value.trim()){const r=prompt((d.im==="in"?"¿Cuánto llegó?":d.im==="out"?"¿Cuánto se usó?":"¿Cuánto hay ahora de verdad?")+" ("+it.u+")");if(r==null)return;v=num(r)}
     if(!(v>=0)||(d.im!=="set"&&!(v>0))){alert("Escribe la cantidad primero (ej. 1,2).");inp&&inp.focus();return}
-    let c=d.im==="in"?v:d.im==="out"?-v:v-it.q,nota=d.im==="in"?"llegó":d.im==="out"?"se usó":"conté "+fq(v);
+    let c=d.im==="in"?v:d.im==="out"?-v:v-it.q,nota=d.im==="in"?"llegó":d.im==="out"?"se usó":"había "+fq(v);
     if(d.im==="set"&&Math.abs(c)<1e-9){$("imsg").textContent="✓ "+it.n+": ya estaba en "+fq(v)+" "+it.u+".";inp.value="";return}
     if(d.im==="out"&&v>it.q+1e-9&&!confirm("Solo quedan "+fq(it.q)+" "+it.u+". ¿Anotar igual?"))return;
-    if(await insMove(it.n,it.u,c,nota))$("imsg").textContent="✓ "+it.n+": "+nota+(d.im==="set"?"":" "+fq(v)+" "+it.u)+" ("+fdia(day)+").";return}
+    if(await insMove(it.n,it.u,c,nota))$("imsg").textContent="✓ "+it.n+": "+(d.im==="set"?"ahora hay "+fq(v)+" "+it.u:nota+" "+fq(v)+" "+it.u)+" ("+fdia(day)+").";return}
   if(b.id==="ipeg"){$("ipbox").hidden=!$("ipbox").hidden;if(!$("ipbox").hidden){$("ipt").value="";$("ipl").innerHTML="";$("ipo").disabled=true;$("ipt").focus()}return}
   if(b.id==="ipc"){$("ipbox").hidden=true;return}
   if(b.id==="ipo"){if(!pin){alert("Vuelve a poner la clave.");return}if(!SB||!navigator.onLine){alert("Hace falta internet para anotar insumos.");return}
     const R=ipRows.filter(r=>!r.err);const have={};for(const it of insList())have[it.n]={u:it.u,q:it.q};const done=[];b.disabled=true;
     try{for(const r of R){const name=r.pick||r.n,ex=have[name],u=ex?ex.u:r.u,cur=ex?ex.q:0;
-      const c=r.mode==="in"?r.q:r.mode==="out"?-r.q:r.q-cur,nota=r.mode==="in"?(ex?"llegó":"inicio"):r.mode==="out"?"se usó":"conté "+fq(r.q);
+      const c=r.mode==="in"?r.q:r.mode==="out"?-r.q:r.q-cur,nota=r.mode==="in"?(ex?"llegó":"inicio"):r.mode==="out"?"se usó":"había "+fq(r.q);
       if(r.mode==="set"&&Math.abs(c)<1e-9){done.push(name+": ya estaba en "+fq(r.q));continue}
       const x=await SB.rpc("mover_insumo",{p_pin:pin,p_fecha:day,p_insumo:name,p_unidad:u,p_cantidad:c,p_nota:nota});
       if(x.error){alert("Se paró en: "+r.raw+"\n"+x.error.message);break}
