@@ -664,7 +664,7 @@ function encSplit(txt){txt=txt.replace(/\r/g,"").replace(/[‎‏‪-‮]/g,"");
   return out}
 function encParse(m){const t=m.text,n=norm(t);
   {/* postres por encargo con precio fijo en dólares */
-    const PO=[[/chees?e?cake|chesscake|chescake/,"Cheesecake",40],[/mil ?hojas?.*arequipe|arequipe.*mil ?hojas?/,"Milhojas arequipe",30],[/mil ?hojas?/,"Milhojas nevazúcar",25],[/pie de limon|pie limon/,"Pie de limón",28],[/quesillo/,"Quesillo",25]];
+    const PO=[[/ch[ei]+s+e?\s*-?\s*[ck][ae]+[ck]?e?\b|cheese ?cake|quesocake/,"Cheesecake",40],[/mil ?hojas?.*arequipe|arequipe.*mil ?hojas?/,"Milhojas arequipe",30],[/mil ?hojas?/,"Milhojas nevazúcar",25],[/pie de limon|pie limon/,"Pie de limón",28],[/quesillo/,"Quesillo",25]];
     const po=PO.find(x=>x[0].test(n));
     if(po&&!/\d\s*[.,]\s*[58]\s*k/.test(t)&&/\bretira|\bencargo|\bpedido|\bentrega|\bpara (el|ma[nñ]ana|hoy)|\babon|\bpag|\bnombre|\bfecha/.test(n)){
       const pr=po[2]*1100,w=[];if(po[1]==="Milhojas nevazúcar"&&!/nev|nieve|azucar/.test(n))w.push("No dice si es de arequipe o nevazúcar: puse nevazúcar (25$). Si es arequipe suma 5.500 en + Extra.");
