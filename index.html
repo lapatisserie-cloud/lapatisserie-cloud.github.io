@@ -170,7 +170,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
 
   <div class="top">
     <div class="brand"><img src="logo-192.png" alt="" class="logo"><div><h1>La Patisserie <span class="xm">🎄</span></h1></div></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button><button class="ebtn" data-tab="x" aria-label="Precios (con clave)">🔒 Precios</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button><button class="ebtn" data-tab="x" aria-label="Precios (con clave)">🔒 Precios</button><button class="ebtn" data-tab="i" aria-label="Insumos (con clave)">🔒 Insumos</button></div>
   </div>
   <div class="luces" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
   <nav role="tablist">
@@ -228,6 +228,17 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
     <h2 style="font-size:22px;margin:0 0 4px">Precios</h2>
     <p class="note">Cambia el número y toca fuera de la casilla: se guarda solo y desde ese momento las ventas usan el precio nuevo. Las ventas viejas no cambian.</p>
     <p class="msg" id="xmsg"></p><div id="xlist"></div>
+  </section>
+
+  <section id="ti" hidden>
+    <h2 style="font-size:22px;margin:0 0 4px">Insumos</h2>
+    <p class="note">Lo que llega y lo que se usa (harina, huevos, mantequilla…). Se anota en el día elegido arriba. Números con coma: 1,2 = un kilo 200.</p>
+    <p class="msg" id="imsg"></p><div id="ilist"></div>
+    <h2 style="font-size:18px;margin:22px 0 8px">Agregar insumo nuevo</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="inom" placeholder="Nombre (ej. Harina)" style="flex:2 1 160px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
+      <select id="iuni" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>kg</option><option>unidades</option><option>litros</option><option>g</option><option>cartones</option><option>sacos</option></select>
+      <input id="icant" type="text" inputmode="decimal" placeholder="Hay ahora" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
+      <button class="go" id="iadd" style="flex:1 1 100%">Agregar</button></div>
   </section>
 
   <section id="te" hidden>
@@ -540,13 +551,46 @@ function renderMesas(){
     <p class="minfo">ⓘ La forma de pago se elige al cobrar.</p>
     ${it.length?`<button class="del" data-mv="${selM}" style="width:100%;margin-top:10px">${open["v"+selM]?"¿Seguro? Toca otra vez para vaciar":(isB(selM)?"Vaciar esta cuenta (error)":"Vaciar mesa (se fueron / fue un error)")}</button>`:""}
     ${showK?`<p class="lbl" style="margin-top:16px">Toca lo que piden</p>`+GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>{const q=(it.find(i=>i.producto===k)||{}).cantidad;return `<button class="key" data-mk="${esc(k)}">${q?`<span class="q">${q}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`}).join("")}</div></div>`).join(""):""}`}
-function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e","x"])$("t"+x).hidden=x!==t;render()}
+function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e","x","i"])$("t"+x).hidden=x!==t;render()}
 function renderPrecios(){if(!pin){$("xlist").innerHTML=`<button class="go" data-tab="x" style="max-width:340px">🔒 Entrar con la clave</button>`;return}
   if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.pp!=null)return;
   const inG=new Set(GROUPS.flatMap(g=>g[1])),otros=Object.keys(price).filter(k=>!inG.has(k)).sort();
   const row=k=>`<div class="line" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(k)}</span><span style="display:flex;align-items:center;gap:6px"><input data-pp="${esc(k)}" type="number" inputmode="numeric" min="0" value="${price[k]}" style="width:8em;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:right;background:var(--rasp2);color:var(--ink);min-height:40px"> Bs</span></div>`;
   $("xlist").innerHTML=GROUPS.concat(otros.length?[["Otros",otros]]:[]).map(([g,l])=>{const ks=l.filter(k=>price[k]!=null);return ks.length?`<div class="grp"><h2>${esc(g)}</h2>${ks.map(row).join("")}</div>`:""}).join("")}
-function render(){renderMesasSafe();renderSell();if(!$("tx").hidden)renderPrecios();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}if(!$("te").hidden)renderEnc()}
+/* ===== Insumos (materia prima) ===== */
+let insMov=null,insErr="";const insOpen={};
+const num=v=>{v=String(v||"").trim().replace(/\s/g,"");if(!v)return NaN;if(/,/.test(v))v=v.replace(/\./g,"").replace(",",".");return Number(v)};
+const fq=n=>(Math.round(n*1000)/1000).toLocaleString("es-VE",{maximumFractionDigits:3});
+async function insLoad(){if(!pin||!SB)return;insErr="";try{const r=await SB.rpc("ver_insumos",{p_pin:pin});if(r.error)insErr=r.error.message;else insMov=r.data||[]}catch(e){insErr="Sin internet."}renderIns()}
+function insList(){const m={};for(const x of insMov||[]){const k=x.insumo;(m[k]=m[k]||{n:k,u:x.unidad,q:0,mov:[]});m[k].q+=Number(x.cantidad);m[k].u=x.unidad;m[k].mov.push(x)}return Object.values(m).sort((a,b)=>a.n.localeCompare(b.n))}
+function renderIns(){if(!pin){$("ilist").innerHTML=`<button class="go" data-tab="i" style="max-width:340px">🔒 Entrar con la clave</button>`;return}
+  if(insErr){$("ilist").innerHTML=`<p class="empty" style="color:var(--warn)">${/ver_insumos|function/i.test(insErr)?"Falta un paso en Supabase (el código de Insumos).":esc(insErr)}</p>`;return}
+  if(insMov==null){$("ilist").innerHTML=`<p class="empty">Cargando…</p>`;return}
+  const L=insList();if(!L.length){$("ilist").innerHTML=`<p class="empty">Todavía no hay insumos. Agrega el primero abajo.</p>`;return}
+  $("ilist").innerHTML=L.map(it=>{const k=esc(it.n),op=insOpen[it.n];
+    return `<div class="card" style="margin:0 0 10px;padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:17px">${k}</b><span style="font-size:20px;font-weight:700;color:${it.q<=0?"var(--warn)":"var(--ink)"}">Quedan ${fq(it.q)} ${esc(it.u)}</span></div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input data-iq="${k}" type="text" inputmode="decimal" placeholder="Cantidad (${esc(it.u)})" style="flex:1 1 110px;min-width:0;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px">
+      <button class="copy" data-ia="${k}" data-im="in">+ Llegó</button><button class="copy" data-ia="${k}" data-im="out">− Se usó</button><button class="copy" data-ia="${k}" data-im="set">Conté</button></div>
+    <button class="tog" data-io="${k}" style="margin-top:6px">Movimientos ${op?"▲":"▼"}</button>
+    ${op?`<div style="margin-top:6px">${it.mov.slice().sort((a,b)=>String(b.fecha+b.creado).localeCompare(String(a.fecha+a.creado))).slice(0,30).map(x=>`<div class="meta" style="font-size:14px;color:var(--ink);display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${fdia(x.fecha)} · ${Number(x.cantidad)>=0?"+":"−"}${fq(Math.abs(Number(x.cantidad)))} ${esc(it.u)}${x.nota?" · "+esc(x.nota):""}</span><button class="tog" data-ix="${x.id}" aria-label="Borrar movimiento">✕</button></div>`).join("")}</div>`:""}</div>`}).join("")}
+async function insMove(insumo,unidad,cantidad,nota){if(!pin){alert("Vuelve a poner la clave.");return false}
+  if(!SB||!navigator.onLine){alert("Hace falta internet para anotar insumos.");return false}
+  try{const r=await SB.rpc("mover_insumo",{p_pin:pin,p_fecha:day,p_insumo:insumo,p_unidad:unidad,p_cantidad:cantidad,p_nota:nota||""});if(r.error){alert("No se pudo guardar. "+r.error.message);return false}}catch(e){alert("No se pudo guardar. Revisa el internet.");return false}
+  await insLoad();return true}
+$("ti").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.io!=null){insOpen[d.io]=!insOpen[d.io];renderIns();return}
+  if(d.ix){if(!confirm("¿Borrar ese movimiento?"))return;try{const r=await SB.rpc("borrar_insumo",{p_pin:pin,p_id:Number(d.ix)});if(r.error){alert(r.error.message);return}}catch(er){alert("Sin internet.");return}await insLoad();return}
+  if(d.ia!=null){const it=insList().find(x=>x.n===d.ia);if(!it)return;const inp=[...$("ti").querySelectorAll("[data-iq]")].find(x=>x.dataset.iq===d.ia);const v=num(inp&&inp.value);
+    if(!(v>=0)||(d.im!=="set"&&!(v>0))){alert("Escribe la cantidad primero (ej. 1,2).");inp&&inp.focus();return}
+    let c=d.im==="in"?v:d.im==="out"?-v:v-it.q,nota=d.im==="in"?"llegó":d.im==="out"?"se usó":"conté "+fq(v);
+    if(d.im==="set"&&Math.abs(c)<1e-9){$("imsg").textContent="✓ "+it.n+": ya estaba en "+fq(v)+" "+it.u+".";inp.value="";return}
+    if(d.im==="out"&&v>it.q+1e-9&&!confirm("Solo quedan "+fq(it.q)+" "+it.u+". ¿Anotar igual?"))return;
+    if(await insMove(it.n,it.u,c,nota))$("imsg").textContent="✓ "+it.n+": "+nota+(d.im==="set"?"":" "+fq(v)+" "+it.u)+" ("+fdia(day)+").";return}
+  if(b.id==="iadd"){const n=$("inom").value.trim(),u=$("iuni").value,v=num($("icant").value);
+    if(!n){alert("Escribe el nombre.");return}if(insList().some(x=>norm(x.n)===norm(n))){alert("Ese insumo ya existe. Usa \"+ Llegó\" en su tarjeta.");return}
+    if(!(v>=0)){alert("Escribe cuánto hay ahora (puede ser 0).");return}
+    if(await insMove(n.charAt(0).toUpperCase()+n.slice(1),u,v,"inicio")){$("inom").value="";$("icant").value="";$("iuni").value="kg";$("imsg").textContent="✓ Agregado: "+n+"."}}});
+function render(){renderMesasSafe();renderSell();if(!$("tx").hidden)renderPrecios();if(!$("tp").hidden)renderProd();if(!$("tr").hidden){renderSum();renderSab()}if(!$("te").hidden)renderEnc();if(!$("ti").hidden)renderIns()}
 function renderMesasSafe(){try{renderMesas()}catch(e){}}
 
 /* ENCARGOS */
@@ -680,7 +724,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
     if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
     queue({t:"qs",row:{fecha:day,clave:cl}});renderProd();status();await flush();status();return}
-  if(d.tab){if((d.tab==="e"||d.tab==="x")&&!pin){await encUnlock();if(!pin)return}showTab(d.tab);return}
+  if(d.tab){if((d.tab==="e"||d.tab==="x"||d.tab==="i")&&!pin){await encUnlock();if(!pin)return}showTab(d.tab);if(d.tab==="i")insLoad();return}
   if(b.id==="eunl"){await encUnlock();return}
   if(b.id==="esave"){await encSave();return}
   if(d.ehd){open["eh"+d.ehd]=!open["eh"+d.ehd];renderEnc();return}
