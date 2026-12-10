@@ -239,7 +239,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
     <p class="msg" id="imsg"></p><div id="ilist"></div>
     <h2 style="font-size:18px;margin:22px 0 8px">Agregar insumo nuevo</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="inom" placeholder="Nombre (ej. Harina)" style="flex:2 1 160px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
-      <select id="iuni" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>kg</option><option>unidades</option><option>litros</option><option>g</option><option>cartones</option><option>sacos</option></select>
+      <select id="iuni" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>kg</option><option>unidades</option><option>litros</option><option>g</option><option>paquetes</option><option>cajas</option><option>cartones</option><option>sacos</option></select>
       <input id="icant" type="text" inputmode="decimal" placeholder="Hay ahora" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
       <button class="go" id="iadd" style="flex:1 1 100%">Agregar</button></div>
   </section>
@@ -592,7 +592,7 @@ function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if
   // "30 kg de X" / "medio kilo de X"
   else if(m=t.match(new RegExp("^"+NUM+"\\s*"+U+"\\b\\s*(.*)$"))){q=nv(m[1]);u=uOf(m[2]);rest=m[3]}
   // "96 huevos" / "3 sacos de harina"
-  else if(m=t.match(new RegExp("^"+NUM+"\\s+(.*)$"))){q=nv(m[1]);rest=m[2];const c=rest.match(/^(sacos?|cartones?|cajas?|paquetes?|bolsas?|latas?|potes?|botellas?)\s+(?:de\s+)?(.*)$/);if(c){u=/^saco/.test(c[1])?"sacos":/^carton/.test(c[1])?"cartones":"unidades";rest=c[2]}
+  else if(m=t.match(new RegExp("^"+NUM+"\\s+(.*)$"))){q=nv(m[1]);rest=m[2];const c=rest.match(/^(sacos?|cartones?|cajas?|paquetes?|paqts?|paq|bolsas?|latas?|potes?|botellas?)\s+(?:de\s+)?(.*)$/);if(c){u=/^saco/.test(c[1])?"sacos":/^carton/.test(c[1])?"cartones":/^paq/.test(c[1])?"paquetes":/^caja/.test(c[1])?"cajas":"unidades";rest=c[2]}
     const k=rest.match(new RegExp("\\s*(?:de\\s+)?"+NUM+"\\s*"+U+"\\b"));if(k){q=q*nv(k[1]);u=uOf(k[2]);rest=(rest.slice(0,k.index)+" "+rest.slice(k.index+k[0].length)).replace(/\s+/g," ").trim()}}
   else return {raw:line,err:"No encontré la cantidad."};
   if(u==="g"){q=q/1000;u="kg"}if(u==="ml"){q=q/1000;u="litros"}
