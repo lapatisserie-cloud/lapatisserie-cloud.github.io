@@ -232,7 +232,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
         <input id="xn" placeholder="Nombre (ej. Bandeja de Navidad)" style="font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
         <div style="display:flex;gap:8px"><input id="xpv" type="number" inputmode="numeric" min="0" placeholder="Precio" style="flex:1;min-width:0;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><span style="align-self:center">Bs</span>
         <select id="xg" style="flex:1.4;min-width:0;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>Tortas</option><option>Bandejas y heladas</option><option>Postres</option><option>Extras y bebidas</option></select></div>
-        <label style="display:grid;gap:4px;font-size:15px">¿Dónde lo pongo?<select id="xaf" style="font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"></select></label>
+        <label style="display:grid;gap:4px;font-size:15px">¿Con cuál lo pongo?<select id="xaf" style="font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"></select></label>
         <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input id="xc" type="checkbox" checked style="width:20px;height:20px"> Llevar inventario (sale en Producción)</label>
         <button class="go" id="xadd">Agregar</button></div></details>
     <p class="msg" id="xmsg"></p><div id="xlist"></div>
@@ -742,10 +742,10 @@ async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try
 $("etxt").addEventListener("input",()=>encRead($("etxt").value));
 $("eres").addEventListener("change",e=>{const j=e.target.dataset.ecaja;if(j!=null){const x=encMsgs[Number(j)];if(!x)return;const c=e.target.value||null;x.base-=x.cp;x.caja=c;x.cp=c?(price[c]!=null?price[c]:c==="Caja"?2000:2500):0;x.base+=x.cp;x.total=x.base+x.deco;renderEnc();return}
   const i=e.target.dataset.edeco;if(i==null)return;const x=encMsgs[Number(i)];if(!x)return;x.deco=Math.max(0,Math.round(Number(e.target.value)||0));x.total=x.base+x.deco;renderEnc()});
-function xafFill(){const g=GROUPS.find(x=>x[0]===$("xg").value),L=g?g[1].filter(k=>price[k]!=null):[];$("xaf").innerHTML=`<option value="__ini">Al principio</option>`+L.map(k=>`<option value="${esc(k)}">Después de ${esc(k)}</option>`).join("")+`<option value="__fin" selected>Al final</option>`}
+function xafFill(){const g=GROUPS.find(x=>x[0]===$("xg").value),L=g?g[1].filter(k=>price[k]!=null):[];$("xaf").innerHTML=`<option value="" disabled selected>Elige…</option>`+L.map(k=>`<option value="${esc(k)}">Con ${esc(k)}</option>`).join("")+`<option value="__fin">Aparte, al final</option>`}
 $("xg").addEventListener("change",xafFill);$("xnew").addEventListener("toggle",()=>{if($("xnew").open)xafFill()});
-$("xadd").addEventListener("click",async()=>{const af=$("xaf").value||"__fin",n=$("xn").value.trim().replace(/\s+/g," "),v=Math.round(Number($("xpv").value)),g=$("xg").value,c=$("xc").checked;
-  if(!pin){alert("Vuelve a poner la clave.");return}if(!n){alert("Escribe el nombre del producto.");return}if(!(v>0)){alert("Escribe el precio.");return}
+$("xadd").addEventListener("click",async()=>{const af=$("xaf").value,n=$("xn").value.trim().replace(/\s+/g," "),v=Math.round(Number($("xpv").value)),g=$("xg").value,c=$("xc").checked;
+  if(!pin){alert("Vuelve a poner la clave.");return}if(!n){alert("Escribe el nombre del producto.");return}if(!(v>0)){alert("Escribe el precio.");return}if(!af){alert("Elige con cuál lo pongo.");return}
   const ex=Object.keys(price).find(k=>norm(k)===norm(n));if(ex&&!confirm(ex+" ya existe. ¿Lo cambio a este grupo, lugar y precio?"))return;
   if(!SB||!navigator.onLine){alert("Hace falta internet para agregar productos.");return}
   const name=ex||n.charAt(0).toUpperCase()+n.slice(1);$("xadd").disabled=true;let msg="";
