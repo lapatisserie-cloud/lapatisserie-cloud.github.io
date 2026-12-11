@@ -419,7 +419,9 @@ function gPut(list,name,af){if(af!=null){if(af==="__ini"){list.unshift(name);ret
   list.forEach((k,i)=>{const K=norm(k).split(/[^a-z0-9.]+/);let sc=0;for(const w of W)if(K.includes(w))sc+=w==="bandeja"||w==="torta"?0.5:2;if(sc>=bs&&sc>0){bs=sc;bi=i}});
   if(bi<0)list.push(name);else{let j=bi+1;while(j<list.length&&norm(list[j]).startsWith(norm(list[bi])))j++;list.splice(j,0,name)}}
 let nuevos=new Set();
-function useData(p,v,c){price={};count={};nuevos=new Set(p.filter(x=>x.grupo).map(x=>x.producto));for(const x of p){price[x.producto]=Number(x.precio);count[x.producto]=x.se_cuenta}
+let sabNuevos=[];const isSab=x=>String(x.grupo||"").startsWith("SABOR|");
+function useData(p,v,c){price={};count={};sabNuevos=[];for(const x of p.filter(isSab)){const b=x.grupo.slice(6),f=x.producto.slice(b.length+1);sabNuevos.push([b,f]);(FLAV[b]=FLAV[b]||[]);if(!FLAV[b].includes(f))FLAV[b].push(f)}
+  p=p.filter(x=>!isSab(x));nuevos=new Set(p.filter(x=>x.grupo).map(x=>x.producto));for(const x of p){price[x.producto]=Number(x.precio);count[x.producto]=x.se_cuenta}
   {const inG=new Set(GROUPS.flatMap(g=>g[1]));let pend=p.filter(x=>x.grupo&&!inG.has(x.producto));for(let pass=0;pass<4&&pend.length;pass++){const left=[];for(const x of pend){const [gn,af]=String(x.grupo).split("|"),g=GROUPS.find(g=>g[0]===gn)||GROUPS[3];if(af&&af[0]!=="_"&&!g[1].includes(af)&&pass<3){left.push(x);continue}gPut(g[1],x.producto,af);inG.add(x.producto)}pend=left}}
   srvSales=v;srvCnt={};for(const x of c){(srvCnt[x.fecha]=srvCnt[x.fecha]||{})[x.clave]=x}}
 window.addEventListener("online",()=>load());
@@ -575,7 +577,8 @@ function renderPrecios(){if(!pin){$("xlist").innerHTML=`<button class="go" data-
   if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.pp!=null)return;
   const inG=new Set(GROUPS.flatMap(g=>g[1])),otros=Object.keys(price).filter(k=>!inG.has(k)).sort();
   const row=k=>`<div class="line" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(k)}${nuevos.has(k)?` <button class="tog" data-xdel="${esc(k)}" style="color:var(--warn);font-size:14px">Eliminar</button>`:""}</span><span style="display:flex;align-items:center;gap:6px"><input data-pp="${esc(k)}" type="number" inputmode="numeric" min="0" value="${price[k]}" style="width:8em;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:right;background:var(--rasp2);color:var(--ink);min-height:40px"> Bs</span></div>`;
-  $("xlist").innerHTML=GROUPS.concat(otros.length?[["Otros",otros]]:[]).map(([g,l])=>{const ks=l.filter(k=>price[k]!=null);return ks.length?`<div class="grp"><h2>${esc(g)}</h2>${ks.map(row).join("")}</div>`:""}).join("")}
+  const sabH=sabNuevos.length?`<div class="grp"><h2>Sabores agregados</h2>${sabNuevos.map(([b,f])=>`<div class="line" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(f)} <small style="color:var(--mute)">(${esc(b)})</small></span><button class="tog" data-xdel="${esc(b+"|"+f)}" data-sab="1" style="color:var(--warn);font-size:14px">Eliminar</button></div>`).join("")}</div>`:"";
+  $("xlist").innerHTML=sabH+GROUPS.concat(otros.length?[["Otros",otros]]:[]).map(([g,l])=>{const ks=l.filter(k=>price[k]!=null);return ks.length?`<div class="grp"><h2>${esc(g)}</h2>${ks.map(row).join("")}</div>`:""}).join("")}
 /* ===== Insumos (materia prima) ===== */
 let insMov=null,insErr="";const insOpen={};
 const num=v=>{v=String(v||"").trim().replace(/\s/g,"");if(!v)return NaN;if(/,/.test(v))v=v.replace(/\./g,"").replace(",",".");return Number(v)};
@@ -742,10 +745,17 @@ async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try
 $("etxt").addEventListener("input",()=>encRead($("etxt").value));
 $("eres").addEventListener("change",e=>{const j=e.target.dataset.ecaja;if(j!=null){const x=encMsgs[Number(j)];if(!x)return;const c=e.target.value||null;x.base-=x.cp;x.caja=c;x.cp=c?(price[c]!=null?price[c]:c==="Caja"?2000:2500):0;x.base+=x.cp;x.total=x.base+x.deco;renderEnc();return}
   const i=e.target.dataset.edeco;if(i==null)return;const x=encMsgs[Number(i)];if(!x)return;x.deco=Math.max(0,Math.round(Number(e.target.value)||0));x.total=x.base+x.deco;renderEnc()});
-function xafFill(){const g=GROUPS.find(x=>x[0]===$("xg").value),L=g?g[1].filter(k=>price[k]!=null):[];$("xaf").innerHTML=`<option value="" disabled selected>Elige…</option>`+L.map(k=>`<option value="${esc(k)}">Con ${esc(k)}</option>`).join("")+`<option value="__fin">Aparte, al final</option>`}
+function xafFill(){const g=GROUPS.find(x=>x[0]===$("xg").value),L=g?g[1].filter(k=>price[k]!=null):[];$("xaf").innerHTML=`<option value="" disabled selected>Elige…</option>`+L.map(k=>FLAV[k]?`<option value="SABOR:${esc(k)}">Como sabor de ${esc(k)}</option>`:`<option value="${esc(k)}">Con ${esc(k)}</option>`).join("")+`<option value="__fin">Aparte, al final</option>`}
 $("xg").addEventListener("change",xafFill);$("xnew").addEventListener("toggle",()=>{if($("xnew").open)xafFill()});
 $("xadd").addEventListener("click",async()=>{const af=$("xaf").value,n=$("xn").value.trim().replace(/\s+/g," "),v=Math.round(Number($("xpv").value)),g=$("xg").value,c=$("xc").checked;
-  if(!pin){alert("Vuelve a poner la clave.");return}if(!n){alert("Escribe el nombre del producto.");return}if(!(v>0)){alert("Escribe el precio.");return}if(!af){alert("Elige con cuál lo pongo.");return}
+  if(!pin){alert("Vuelve a poner la clave.");return}if(!n){alert("Escribe el nombre del producto.");return}if(!af){alert("Elige con cuál lo pongo.");return}
+  if(af.startsWith("SABOR:")){const base=af.slice(6),fn=n.charAt(0).toUpperCase()+n.slice(1);if((FLAV[base]||[]).some(x=>norm(x)===norm(fn))){alert(base+" ya tiene el sabor "+fn+".");return}
+    if(!SB||!navigator.onLine){alert("Hace falta internet.");return}$("xadd").disabled=true;let msg="";
+    try{const r=await SB.rpc("nuevo_producto",{p_pin:pin,p_producto:base+"|"+fn,p_precio:1,p_grupo:"SABOR|"+base,p_cuenta:false});if(r.error)msg=r.error.message}catch(er){msg="Revisa el internet."}
+    $("xadd").disabled=false;if(msg){alert("No se pudo agregar. "+msg);return}
+    (FLAV[base]=FLAV[base]||[]).push(fn);sabNuevos.push([base,fn]);$("xn").value="";$("xpv").value="";$("xnew").open=false;
+    $("xmsg").textContent="✓ "+fn+" agregado como sabor de "+base+". En Vender se sigue vendiendo como "+base+"; el sabor sale en Producción.";render();return}
+  if(!(v>0)){alert("Escribe el precio.");return}
   const ex=Object.keys(price).find(k=>norm(k)===norm(n));if(ex&&!confirm(ex+" ya existe. ¿Lo cambio a este grupo, lugar y precio?"))return;
   if(!SB||!navigator.onLine){alert("Hace falta internet para agregar productos.");return}
   const name=ex||n.charAt(0).toUpperCase()+n.slice(1);$("xadd").disabled=true;let msg="";
@@ -754,12 +764,13 @@ $("xadd").addEventListener("click",async()=>{const af=$("xaf").value,n=$("xn").v
   price[name]=v;count[name]=c;nuevos.add(name);for(const x of GROUPS){const i=x[1].indexOf(name);if(i>=0)x[1].splice(i,1)}const G=GROUPS.find(x=>x[0]===g);if(G)gPut(G[1],name,af===name?"__fin":af);
   $("xn").value="";$("xpv").value="";$("xnew").open=false;$("xmsg").textContent="✓ "+name+(ex?" cambiado a ":" agregado a ")+g+" ("+bs(v)+"). Ya sale en Vender"+(c?" y en Producción.":".");render();if(typeof load==="function")setTimeout(()=>load(),300)});
 $("xlist").addEventListener("click",async e=>{const b=e.target.closest("[data-xdel]");if(!b)return;const k=b.dataset.xdel;
-  if(!confirm("¿Eliminar "+k+"? Deja de salir en Vender y Producción. Las ventas viejas no se borran."))return;
+  const nm=b.dataset.sab?"el sabor "+k.slice(k.indexOf("|")+1)+" de "+k.slice(0,k.indexOf("|")):k;if(!confirm("¿Eliminar "+nm+"? "+(b.dataset.sab?"Deja de salir en Producción.":"Deja de salir en Vender y Producción.")+" Las ventas viejas no se borran."))return;
   if(!pin){alert("Vuelve a poner la clave.");return}if(!SB||!navigator.onLine){alert("Hace falta internet.");return}
   let msg="";try{const r=await SB.rpc("quitar_producto",{p_pin:pin,p_producto:k});if(r.error)msg=r.error.message}catch(er){msg="Revisa el internet."}
   if(msg){alert("No se pudo eliminar. "+(/quitar_producto|function/i.test(msg)?"Falta un paso en Supabase.":msg));return}
+  if(b.dataset.sab){const [bb,ff]=[k.slice(0,k.indexOf("|")),k.slice(k.indexOf("|")+1)];if(FLAV[bb])FLAV[bb]=FLAV[bb].filter(x=>x!==ff);sabNuevos=sabNuevos.filter(x=>!(x[0]===bb&&x[1]===ff))}
   delete price[k];delete count[k];nuevos.delete(k);for(const x of GROUPS){const i=x[1].indexOf(k);if(i>=0)x[1].splice(i,1)}
-  $("xmsg").textContent="✓ "+k+" eliminado.";render()});
+  $("xmsg").textContent="✓ Eliminado: "+nm+".";render()});
 $("xlist").addEventListener("change",async e=>{const k=e.target.dataset.pp;if(k==null)return;const v=Math.round(Number(e.target.value));
   if(!(v>=0)||e.target.value===""){e.target.value=price[k];return}if(v===price[k])return;
   if(!pin){alert("Vuelve a poner la clave.");e.target.value=price[k];return}
