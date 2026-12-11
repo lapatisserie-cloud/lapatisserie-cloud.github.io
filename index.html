@@ -227,6 +227,13 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
   <section id="tx" hidden>
     <h2 style="font-size:22px;margin:0 0 4px">Precios</h2>
     <p class="note">Cambia el número y toca fuera de la casilla: se guarda solo y desde ese momento las ventas usan el precio nuevo. Las ventas viejas no cambian.</p>
+    <details id="xnew" style="margin:0 0 14px;border:2px solid var(--rasp);border-radius:12px;padding:10px 12px"><summary style="font-weight:700;cursor:pointer;color:var(--rasp)">➕ Agregar producto nuevo</summary>
+      <div style="display:grid;gap:8px;margin-top:10px">
+        <input id="xn" placeholder="Nombre (ej. Bandeja de Navidad)" style="font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
+        <div style="display:flex;gap:8px"><input id="xpv" type="number" inputmode="numeric" min="0" placeholder="Precio" style="flex:1;min-width:0;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><span style="align-self:center">Bs</span>
+        <select id="xg" style="flex:1.4;min-width:0;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>Tortas</option><option>Bandejas y heladas</option><option>Postres</option><option>Extras y bebidas</option></select></div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input id="xc" type="checkbox" checked style="width:20px;height:20px"> Llevar inventario (sale en Producción)</label>
+        <button class="go" id="xadd">Agregar</button></div></details>
     <p class="msg" id="xmsg"></p><div id="xlist"></div>
   </section>
 
@@ -406,6 +413,7 @@ async function load(){
   first=false;applyLocal();status();render();
 }
 function useData(p,v,c){price={};count={};for(const x of p){price[x.producto]=Number(x.precio);count[x.producto]=x.se_cuenta}
+  {const inG=new Set(GROUPS.flatMap(g=>g[1]));for(const x of p)if(x.grupo&&!inG.has(x.producto)){const g=GROUPS.find(g=>g[0]===x.grupo)||GROUPS[3];g[1].push(x.producto);inG.add(x.producto)}}
   srvSales=v;srvCnt={};for(const x of c){(srvCnt[x.fecha]=srvCnt[x.fecha]||{})[x.clave]=x}}
 window.addEventListener("online",()=>load());
 const daySales=d=>sales.filter(s=>s.fecha===d);
@@ -727,6 +735,15 @@ async function encUnlock(){const p=prompt("Clave:");if(!p)return;let ok=null;try
 $("etxt").addEventListener("input",()=>encRead($("etxt").value));
 $("eres").addEventListener("change",e=>{const j=e.target.dataset.ecaja;if(j!=null){const x=encMsgs[Number(j)];if(!x)return;const c=e.target.value||null;x.base-=x.cp;x.caja=c;x.cp=c?(price[c]!=null?price[c]:c==="Caja"?2000:2500):0;x.base+=x.cp;x.total=x.base+x.deco;renderEnc();return}
   const i=e.target.dataset.edeco;if(i==null)return;const x=encMsgs[Number(i)];if(!x)return;x.deco=Math.max(0,Math.round(Number(e.target.value)||0));x.total=x.base+x.deco;renderEnc()});
+$("xadd").addEventListener("click",async()=>{const n=$("xn").value.trim().replace(/\s+/g," "),v=Math.round(Number($("xpv").value)),g=$("xg").value,c=$("xc").checked;
+  if(!pin){alert("Vuelve a poner la clave.");return}if(!n){alert("Escribe el nombre del producto.");return}if(!(v>0)){alert("Escribe el precio.");return}
+  if(Object.keys(price).some(k=>norm(k)===norm(n))){alert("Ese producto ya existe. Cambia su precio en la lista.");return}
+  if(!SB||!navigator.onLine){alert("Hace falta internet para agregar productos.");return}
+  const name=n.charAt(0).toUpperCase()+n.slice(1);$("xadd").disabled=true;let msg="";
+  try{const r=await SB.rpc("nuevo_producto",{p_pin:pin,p_producto:name,p_precio:v,p_grupo:g,p_cuenta:c});if(r.error)msg=r.error.message}catch(er){msg="Revisa el internet."}
+  $("xadd").disabled=false;if(msg){alert("No se pudo agregar. "+(/nuevo_producto|function/i.test(msg)?"Falta un paso en Supabase.":msg));return}
+  price[name]=v;count[name]=c;const G=GROUPS.find(x=>x[0]===g);if(G&&!G[1].includes(name))G[1].push(name);
+  $("xn").value="";$("xpv").value="";$("xnew").open=false;$("xmsg").textContent="✓ "+name+" agregado a "+g+" ("+bs(v)+"). Ya sale en Vender"+(c?" y en Producción.":".");render();if(typeof load==="function")setTimeout(()=>load(),300)});
 $("xlist").addEventListener("change",async e=>{const k=e.target.dataset.pp;if(k==null)return;const v=Math.round(Number(e.target.value));
   if(!(v>=0)||e.target.value===""){e.target.value=price[k];return}if(v===price[k])return;
   if(!pin){alert("Vuelve a poner la clave.");e.target.value=price[k];return}
