@@ -402,7 +402,9 @@ async function load(){
   const d0=new Date(day+"T12:00:00Z");d0.setUTCDate(d0.getUTCDate()-40);const since=[ve(-40),d0.toISOString().slice(0,10)].sort()[0];
   try{
     if(!SB)throw new Error("offline");
-    const [p,v,c]=await Promise.all([SB.from("precios").select("*"),SB.from("ventas").select("*").gte("fecha",since).order("creado").limit(5000),SB.from("conteo").select("*").gte("fecha",since).limit(10000)]);
+    /* Supabase entrega máximo 1000 filas por pedido: se piden por páginas */
+    const all=async mk=>{let out=[];for(let i=0;i<50;i++){const r=await mk().range(i*1000,i*1000+999);if(r.error)return r;out=out.concat(r.data||[]);if(!r.data||r.data.length<1000)break}return{data:out,error:null}};
+    const [p,v,c]=await Promise.all([all(()=>SB.from("precios").select("*").order("producto")),all(()=>SB.from("ventas").select("*").gte("fecha",since).order("creado").order("id")),all(()=>SB.from("conteo").select("*").gte("fecha",since).order("fecha").order("clave"))]);
     if(p.error||v.error||c.error)throw (p.error||v.error||c.error);
     useData(p.data,v.data,c.data);lsSet(CACHE_KEY,{p:p.data,v:v.data,c:c.data});online=true;
   }catch(e){
