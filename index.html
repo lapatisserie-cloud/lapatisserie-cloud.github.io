@@ -546,7 +546,8 @@ function renderSab(){try{renderVenc()}catch(e){}
     ["Dulces",flat(GROUPS[0][1].concat(GROUPS[2][1])).map(sub)],
     ["Cajas, bebidas y extras",flat(GROUPS[3][1]).map(sub)]];
   $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo (sin cajas ni bebidas)</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
-    sabTxt[t]=!tot?"":`*${t}* (disponible ${fe}) — Total: ${tot}\n`+subs.filter(x=>x.tot>0).map(x=>x.vals?`${x.k} (${x.tot}): `+x.vals.filter(([f,v])=>v>0).map(([f,v])=>`${f} ${v}`).join(" · "):`${x.k}: ${x.tot}`).join("\n");/* solo lo que hay (sin ceros) */
+    const pb=k=>price[k]!=null?" "+String(Math.round(price[k])).replace(/\B(?=(\d{3})+(?!\d))/g,".")+"bs":"";
+    sabTxt[t]=!tot?"":`*${t}*\n\n`+subs.filter(x=>x.tot>0).map(x=>x.vals?`${x.k}${pb(x.k)}\n`+x.vals.filter(([f,v])=>v>0).map(([f,v])=>`${f} ${v}`).join("\n")+"\n":`${x.k} ${x.tot} ·${pb(x.k)}`).join("\n").trim();/* solo lo que hay (sin ceros), con precio */
     const chips=v=>v.map(([f,n])=>`<span class="sqi">${esc(f)} <b>${n==null?0:n}</b></span>`).join("");
     return `<div class="sq"><div class="sqh"><b class="sqt">${esc(t)}</b><span>Total: <b>${tot}</b> <button class="tog" data-sc="${esc(t)}" style="margin-left:8px">📋 Copiar</button></span></div>`+
       (subs.some(x=>x.vals)?subs.map(x=>x.vals?`<div class="sqs"><span>${esc(x.k)}</span><b>${x.tot}</b></div><div class="sql">${chips(x.vals)}</div>`:`<div class="sql" style="margin-top:8px">${chips([[x.k,x.tot]])}</div>`).join(""):`<div class="sql">${chips(subs.map(x=>[x.k,x.tot]))}</div>`)+`</div>`}).join("")}
