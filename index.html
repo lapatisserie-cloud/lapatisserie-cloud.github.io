@@ -247,7 +247,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
     <p class="msg" id="imsg"></p><div id="ilist"></div>
     <h2 style="font-size:18px;margin:22px 0 8px">Agregar insumo nuevo</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="inom" placeholder="Nombre (ej. Harina)" style="flex:2 1 160px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
-      <select id="iuni" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>kg</option><option>unidades</option><option>litros</option><option>g</option><option>paquetes</option><option>cajas</option><option>cartones</option><option>sacos</option></select>
+      <select id="iuni" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px"><option>kg</option><option>unidades</option><option>litros</option><option>g</option><option>paquetes</option><option>cajas</option><option>cuñetes</option><option>cartones</option><option>sacos</option></select>
       <input id="icant" type="text" inputmode="decimal" placeholder="Hay ahora" style="flex:1 1 90px;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px">
       <button class="go" id="iadd" style="flex:1 1 100%">Agregar</button></div>
   </section>
@@ -597,7 +597,8 @@ function renderIns(){if(!pin){$("ilist").innerHTML=`<button class="go" data-tab=
     ${op?`<div style="padding:0 12px 10px"><div style="display:flex;gap:14px"><button class="tog" data-ia="${k}" data-im="in" style="font-size:14px">+ Llegó</button><button class="tog" data-ia="${k}" data-im="out" style="font-size:14px">− Se usó</button><button class="tog" data-ia="${k}" data-im="set" style="font-size:14px">Hay</button></div>
       <p class="note" style="margin:4px 0 6px;font-size:12px">"Hay" = cuentan y corrigen el total.</p>
       ${it.mov.slice().sort((a,b)=>String(b.fecha+b.creado).localeCompare(String(a.fecha+a.creado))).slice(0,15).map(x=>`<div class="meta" style="font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span>${fdia(x.fecha)} · ${Number(x.cantidad)>=0?"+":"−"}${fq(Math.abs(Number(x.cantidad)))} ${esc(it.u)}${x.nota?" · "+esc(x.nota):""}</span><button class="tog" data-ix="${x.id}" aria-label="Borrar movimiento">✕</button></div>`).join("")}</div>`:""}</div>`}).join("")+`</div>`}
-function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if(!t)return null;
+function insParse(line){let t=norm(line).replace(/^[*•\-–]+\s*/,"").replace(/^(\d+(?:[.,]\d+)?)\s*[-–.)x]+\s*/,"$1 ").trim();if(!t)return null;
+  if(!/\d|\b(un|una|uno|medio|media|dos|tres|cuatro|cinco|seis|diez|doce)\b/.test(t))return {raw:line,hdr:true};
   const mode=/\b(se uso|se usaron|usaron|use|gast|salio|salieron|se fue)/.test(t)?"out":/\b(conte|quedan|queda|hay)\b/.test(t)?"set":"in";
   t=t.replace(/\b(se uso|se usaron|usaron|use|se gasto|se gastaron|gastaron|salio|salieron|se fue|conte|quedan|queda|hay|llego|llegaron|me llegaron|ayer|hoy)\b/g," ").replace(/\s+/g," ").trim();
   const W={"un":1,"una":1,"uno":1,"medio":0.5,"media":0.5,"dos":2,"tres":3,"cuatro":4,"cinco":5,"seis":6,"diez":10,"doce":12};
@@ -613,9 +614,10 @@ function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if
   // "30 kg de X" / "medio kilo de X"
   else if(m=t.match(new RegExp("^"+NUM+"\\s*"+U+"\\b\\s*(.*)$"))){q=nv(m[1]);u=uOf(m[2]);rest=m[3]}
   // "96 huevos" / "3 sacos de harina"
-  else if(m=t.match(new RegExp("^"+NUM+"\\s+(.*)$"))){q=nv(m[1]);rest=m[2];const c=rest.match(/^(sacos?|cartones?|cajas?|paquetes?|paqts?|paq|bolsas?|latas?|potes?|botellas?)\s+(?:de\s+)?(.*)$/);if(c){u=/^saco/.test(c[1])?"sacos":/^carton/.test(c[1])?"cartones":/^paq/.test(c[1])?"paquetes":/^caja/.test(c[1])?"cajas":"unidades";rest=c[2]}
+  else if(m=t.match(new RegExp("^"+NUM+"\\s+(.*)$"))){q=nv(m[1]);rest=m[2];const c=rest.match(/^(sacos?|cartones?|cajas?|paquetes?|paqts?|paq|cunetes?|cubetas?|baldes?|bolsas?|latas?|potes?|botellas?)\s+(?:de\s+)?(.*)$/);if(c){u=/^saco/.test(c[1])?"sacos":/^carton/.test(c[1])?"cartones":/^paq/.test(c[1])?"paquetes":/^caja/.test(c[1])?"cajas":/^(cunete|cubeta|balde)/.test(c[1])?"cuñetes":"unidades";rest=c[2]}
     const k=rest.match(new RegExp("\\s*(?:de\\s+)?"+NUM+"\\s*"+U+"\\b"));if(k){q=q*nv(k[1]);u=uOf(k[2]);rest=(rest.slice(0,k.index)+" "+rest.slice(k.index+k[0].length)).replace(/\s+/g," ").trim()}}
   else return {raw:line,err:"No encontré la cantidad."};
+  if(u==="cuñetes"&&/arequipe/.test(rest)){q=q*25;u="kg"}/* 1 cuñete de arequipe = 25 kg */
   if(u==="g"){q=q/1000;u="kg"}if(u==="ml"){q=q/1000;u="litros"}
   let n0=rest.replace(/^de\s+/,"").split(/[,;(]/)[0].replace(/\s+(para|que|pa)\s.*$/,"").trim();
   let n=n0;if(!n)return {raw:line,err:"No encontré qué insumo es."};
@@ -623,14 +625,15 @@ function insParse(line){let t=norm(line).replace(/[*•\-–]+\s*/,"").trim();if
   return {raw:line,mode,q:Math.round(q*1000)/1000,u,n:n.charAt(0).toUpperCase()+n.slice(1)}}
 
 let ipRows=[],ipMode="in";
-const insWords=x=>norm(x).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!["de","del","para","con"].includes(w));
-function insGuess(n,u){const W=insWords(n);let best=null,bs=0;for(const it of insList()){const I=insWords(it.n),sc=W.filter(w=>I.some(v=>v===w||v.startsWith(w)||w.startsWith(v))).length/Math.max(1,Math.min(W.length,I.length));if(sc>bs){bs=sc;best=it}}return bs>=0.5?best.n:""}
+const insWords=x=>norm(x).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!["de","del","para","con"].includes(w)).map(w=>w.length>4?w.replace(/(as|os|es|a|o|e|s)$/,""):w);
+function insGuess(n,u){const W=insWords(n);let best=null,bs=0;const V=["blanc","negr","lech","oscur","amarg"],wv=W.filter(w=>V.includes(w));let LL=insList();if(wv.length){const f=LL.filter(it=>wv.every(w=>insWords(it.n).includes(w)));if(f.length)LL=f}
+  for(const it of LL){const I=insWords(it.n),m=W.filter(w=>I.some(v=>v===w||v.startsWith(w)||w.startsWith(v))).length,sc=m/Math.max(1,Math.min(W.length,I.length))+0.01*m/(W.length+I.length-m||1);if(sc>bs){bs=sc;best=it}}return bs>=0.5?best.n:""}/* desempate: el que comparte más palabras (ej. "gotas blanco" → Gotas de chocolate blanco) */
 function ipParse(){const L=insList();ipRows=$("ipt").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const r=insParse(l);if(r&&!r.err){r.pick=insGuess(r.n,r.u);if(r.mode!=="set")r.mode=ipMode}return r}).filter(Boolean);
-  $("ipl").innerHTML=ipRows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(r.raw)}<br>`+(r.err?`<span style="color:var(--warn)">${r.err} No se anota.</span>`:
+  $("ipl").innerHTML=ipRows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(r.raw)}<br>`+(r.hdr?`<span style="color:var(--mute)">Título, no se anota.</span>`:r.err?`<span style="color:var(--warn)">${r.err} No se anota.</span>`:
     `<select data-ipm="${i}" style="font:15px Inter,sans-serif;padding:6px;border-radius:8px;border:1px solid var(--line)"><option value="in"${r.mode==="in"?" selected":""}>+ Llegó</option><option value="out"${r.mode==="out"?" selected":""}>− Se usó</option><option value="set"${r.mode==="set"?" selected":""}>Hay</option></select> <b>${fq(r.q)} ${esc(r.u)}</b> de
     <select data-ipi="${i}" style="font:15px Inter,sans-serif;padding:6px;border-radius:8px;border:1px solid var(--rasp);max-width:100%"><option value="">Nuevo: ${esc(r.n)}</option>${L.map(it=>`<option value="${esc(it.n)}"${it.n===r.pick?" selected":""}>${esc(it.n)} (${esc(it.u)})</option>`).join("")}</select>`+
     (()=>{const it=L.find(x=>x.n===r.pick);return it&&it.u!==r.u?`<br><span style="color:var(--warn)">Ojo: ${esc(it.n)} se lleva en ${esc(it.u)}.</span>`:""})())+`</div>`).join("");
-  $("ipo").disabled=!ipRows.some(r=>!r.err)}
+  $("ipo").disabled=!ipRows.some(r=>!r.err&&!r.hdr)}
 async function insMove(insumo,unidad,cantidad,nota){if(!pin){alert("Vuelve a poner la clave.");return false}
   if(!SB||!navigator.onLine){alert("Hace falta internet para anotar insumos.");return false}
   try{const r=await SB.rpc("mover_insumo",{p_pin:pin,p_fecha:day,p_insumo:insumo,p_unidad:unidad,p_cantidad:cantidad,p_nota:nota||""});if(r.error){alert("No se pudo guardar. "+r.error.message);return false}}catch(e){alert("No se pudo guardar. Revisa el internet.");return false}
@@ -650,7 +653,7 @@ $("ti").addEventListener("click",async e=>{const b=e.target.closest("button");if
   if(b.id==="ipeg"||b.id==="ipeg2"){const same=!$("ipbox").hidden&&ipMode===d.ipmode;ipMode=d.ipmode;$("ipbox").hidden=same;$("iptit").hidden=same;$("iptit").textContent=ipMode==="in"?"Pega aquí el mensaje de lo que LLEGÓ:":"Pega aquí el mensaje de lo que SE USÓ:";$("ipt").placeholder=ipMode==="in"?"2 cajas de 15 kg de manteca\n30 kg de nevazúcar":"1 kilo 200 de manteca\n3 paquetes de oreo";$("ipeg").setAttribute("aria-pressed",!same&&ipMode==="in");$("ipeg2").setAttribute("aria-pressed",!same&&ipMode==="out");if(!same){$("ipt").value="";$("ipl").innerHTML="";$("ipo").disabled=true;$("ipt").focus()}return}
   if(b.id==="ipc"){$("ipbox").hidden=true;$("iptit").hidden=true;return}
   if(b.id==="ipo"){if(!pin){alert("Vuelve a poner la clave.");return}if(!SB||!navigator.onLine){alert("Hace falta internet para anotar insumos.");return}
-    const R=ipRows.filter(r=>!r.err);const have={};for(const it of insList())have[it.n]={u:it.u,q:it.q};const done=[];b.disabled=true;
+    const R=ipRows.filter(r=>!r.err&&!r.hdr);const have={};for(const it of insList())have[it.n]={u:it.u,q:it.q};const done=[];b.disabled=true;
     try{for(const r of R){const name=r.pick||r.n,ex=have[name],u=ex?ex.u:r.u,cur=ex?ex.q:0;
       const c=r.mode==="in"?r.q:r.mode==="out"?-r.q:r.q-cur,nota=r.mode==="in"?(ex?"llegó":"inicio"):r.mode==="out"?"se usó":"había "+fq(r.q);
       if(r.mode==="set"&&Math.abs(c)<1e-9){done.push(name+": ya estaba en "+fq(r.q));continue}
