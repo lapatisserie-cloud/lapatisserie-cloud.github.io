@@ -170,7 +170,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
 
   <div class="top">
     <div class="brand"><img src="logo-192.png" alt="" class="logo"><div><h1>La Patisserie <span class="xm">🎄</span></h1></div></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button><button class="ebtn" data-tab="x" aria-label="Precios (con clave)">🔒 Precios</button><button class="ebtn" data-tab="i" aria-label="Insumos (con clave)">🔒 Insumos</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="date"><span>Día</span><input type="date" id="day"></label><button class="ebtn" data-tab="e" aria-label="Encargos (con clave)">🔒 Encargos</button><button class="ebtn" data-tab="x" aria-label="Precios (con clave)">🔒 Precios</button><button class="ebtn" data-tab="i" aria-label="Insumos (con clave)">🔒 Insumos</button><button class="ebtn" data-tab="b" aria-label="Mensaje bonito">✨ Mensaje bonito</button></div>
   </div>
   <div class="luces" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
   <nav role="tablist">
@@ -236,6 +236,14 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
         <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input id="xc" type="checkbox" checked style="width:20px;height:20px"> Llevar inventario (sale en Producción)</label>
         <button class="go" id="xadd">Agregar</button></div></details>
     <p class="msg" id="xmsg"></p><div id="xlist"></div>
+  </section>
+
+  <section id="tb" hidden>
+    <div id="bon"><h2 style="font-size:22px;margin:0 0 4px">✨ Mensaje bonito</h2>
+      <p class="note" style="margin:8px 0">Escribe la lista como siempre: un sabor por línea, y una línea en blanco entre bandejas, tortas heladas y especiales.</p>
+      <textarea id="bont" rows="8" placeholder="Tres leche&#10;Chocolate&#10;Oreo&#10;&#10;Parchita&#10;Frambuesa&#10;&#10;Mil hojas&#10;Quesillo" style="width:100%;font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></textarea>
+      <pre id="bono" style="white-space:pre-wrap;font:15px Inter,sans-serif;margin:10px 0;color:var(--ink)"></pre>
+      <button class="go" id="bonc">📋 Copiar</button> <span class="msg" id="bonm"></span></div>
   </section>
 
   <section id="ti" hidden>
@@ -422,6 +430,22 @@ function gPut(list,name,af){if(af!=null){if(af==="__ini"){list.unshift(name);ret
   if(bi<0)list.push(name);else{let j=bi+1;while(j<list.length&&norm(list[j]).startsWith(norm(list[bi])))j++;list.splice(j,0,name)}}
 let nuevos=new Set();
 let sabNuevos=[];const isSab=x=>String(x.grupo||"").startsWith("SABOR|");
+const NM={"3 Leches":"Tres leches","Tres Leches Fresa":"Tres leches fresa","Chocochoco":"Chocolate","Chocooreo":"Oreo","Almendras":"Almendra","Selva Negra":"Selva negra","Pingüinito":"Pingüino","Chocobrownie":"Brownie","Chocopirulín":"Pirulín","Ferrero":"Ferrero Rocher","Ponche de Crema":"Ponche de crema","Vainilla Fresa":"Vainilla fresa","Vainilla Coco":"Vainilla coco","Navidad":"Tres leches Navidad"};
+const EM=[[/navidad/i,"🎄"],[/^naranja$/i,"🍊🍰"],[/beso/i,"🍥"],[/mil hojas/i,"🥐"],[/^pie/i,"🥧"],[/trufa/i,"🍬"],[/tres leches fresa|vainilla fresa/i,"🍓🥛"],[/tres leches|ponche/i,"🥛"],[/oreo/i,"🍪"],[/arequipe/i,"🍯"],[/ferrero/i,"🍫🌰"],[/almendra/i,"🌰"],[/parchita|naranja/i,"🍊"],[/pistacho/i,"💚🍰"],[/snicker/i,"🥜🍫"],[/selva/i,"🍒"],[/tiramis/i,"☕"],[/ping/i,"🐧🍰"],[/brownie/i,"🍫🍩"],[/frambuesa/i,"🫐"],[/melocot/i,"🍑"],[/coco/i,"🥥"],[/beso/i,"😇"],[/fresa/i,"🍓"],[/lim[oó]n/i,"🍋"],[/quesillo/i,"🍮"],[/cheesecake/i,"🍰"],[/mil hojas/i,"🥮"],[/alfajor/i,"🍪"],[/jam[oó]n/i,"🥖"],[/choco|samba|pirul|galak|brigadeiro|trufa/i,"🍫"]];
+const em=n=>(EM.find(([r])=>r.test(n))||[0,"🍰"])[1];
+/* "Poner bonito": convierte la lista que escribe Paola en el menú para clientes */
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+function bonito(txt){
+  const CAN=[...new Set(Object.values(FLAV).flat().map(f=>NM[f]||f).concat(["Ferrero Rocher","Fresa","Tres leches Navidad","Beso de ángel","Pistacho","Pirulín"]).concat(GROUPS[2][1]).concat(Object.keys(price).filter(k=>!/^(torta|bandeja|caja|refresco|agua|malta|topper)/i.test(k))))];
+  const AL={"ferrero":"Ferrero Rocher","navidad":"Tres leches Navidad","tres leche":"Tres leches","choco":"Chocolate","fresa con crema":"Fresas con crema","pinguinito":"Pingüino","beso de angel":"Beso de ángel","pie":"Pie de parchita"};
+  const fix=l=>{const n=norm(l);if(AL[n])return AL[n];let b=null,bd=9;for(const c of CAN){const d=lev(n,norm(c));if(d<bd){bd=d;b=c}}return b&&bd<=Math.max(1,Math.floor(n.length/5))?b:l.charAt(0).toUpperCase()+l.slice(1)};
+  const HD=[[/^bandejas?:?$/,"Bandejas"],[/^(tortas? )?helad[oa]s?( 🍨)?$/,"Tortas heladas 🍨"],[/^(especiales|postres|dulces)$/,"Especiales"]];
+  const blocks=txt.replace(/\r/g,"").split(/\n\s*\n/).map(b=>b.split("\n").map(x=>x.replace(/^[\s*•\-–\d.)]+/,"").replace(/[*]/g,"").trim()).filter(Boolean)).filter(b=>b.length);
+  const PO=/mil ?hojas|quesillo|chees|cake|pie\b|trufa|alfajor|fresas? con crema|pan de jam/;let n=0;
+  const out=blocks.map(b=>{let t=null;const h=HD.find(([r])=>r.test(norm(b[0])));if(h){t=h[1];b=b.slice(1)}
+    const hel=!t&&n>0&&!b.some(x=>PO.test(norm(x)))||t==="Tortas heladas 🍨";if(!t)t=n===0?"Bandejas":hel?"Tortas heladas 🍨":"Especiales";n++;
+    const L=b.map(fix);return `${t}\n`+L.map(x=>`${hel&&/^naranja$/i.test(x)?"🍊":em(x)} ${x}`).join("\n")});
+  return ["🎂💖 La Patisserie 💖🎂",...out,"✨🩷 ¡Gracias por preferirnos! 🩷✨"].join("\n\n")}
 function useData(p,v,c){price={};count={};sabNuevos=[];for(const x of p.filter(isSab)){const b=x.grupo.slice(6),f=x.producto.slice(b.length+1);sabNuevos.push([b,f]);(FLAV[b]=FLAV[b]||[]);if(!FLAV[b].includes(f))FLAV[b].push(f)}
   p=p.filter(x=>!isSab(x));nuevos=new Set(p.filter(x=>x.grupo).map(x=>x.producto));for(const x of p){price[x.producto]=Number(x.precio);count[x.producto]=x.se_cuenta}
   {const inG=new Set(GROUPS.flatMap(g=>g[1]));let pend=p.filter(x=>x.grupo&&!inG.has(x.producto));for(let pass=0;pass<4&&pend.length;pass++){const left=[];for(const x of pend){const [gn,af]=String(x.grupo).split("|"),g=GROUPS.find(g=>g[0]===gn)||GROUPS[3];if(af&&af[0]!=="_"&&!g[1].includes(af)&&pass<3){left.push(x);continue}gPut(g[1],x.producto,af);inG.add(x.producto)}pend=left}}
@@ -545,7 +569,11 @@ function renderSab(){try{renderVenc()}catch(e){}
     ["Bandejas y tortas heladas",GROUPS[1][1].filter(k=>FLAV[k]||count[k]).map(sub)],
     ["Dulces",flat(GROUPS[0][1].concat(GROUPS[2][1])).map(sub)],
     ["Cajas, bebidas y extras",flat(GROUPS[3][1]).map(sub)]];
-  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo (sin cajas ni bebidas)</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
+  {/* menú bonito para clientes: solo sabores que hay, sin cantidades */
+    const sec=(t,ks,hel)=>{const seen=new Set(),L=[];for(const k of ks){const x=sub(k);if(x.vals){for(const [f,v] of x.vals)if(v>0){const n=(hel&&/^vainilla fresa$/i.test(f))?"Fresa":NM[f]||f;if(!seen.has(norm(n))){seen.add(norm(n));L.push(n)}}}else if(x.tot>0&&!seen.has(norm(k))){seen.add(norm(k));L.push(k)}}return L.length?`${t}\n`+L.map(n=>`${hel&&/^naranja$/i.test(n)?"🍊":em(n)} ${n}`).join("\n"):""};
+    const B=GROUPS[1][1].filter(k=>!/helada/i.test(k)&&(FLAV[k]||count[k])),H=GROUPS[1][1].filter(k=>/helada/i.test(k)&&(FLAV[k]||count[k])),PO=flat(GROUPS[2][1]);
+    sabTxt.__menu=["🎂💖 La Patisserie 💖🎂",sec("Bandejas",B),sec("Tortas heladas 🍨",H,1),sec("Especiales",PO),"✨🩷 ¡Gracias por preferirnos! 🩷✨"].filter(Boolean).join("\n\n")}
+  $("sabq").innerHTML=`<button class="copy" data-sc="*" style="margin:0 0 10px">📋 Copiar todo (sin cajas ni bebidas)</button> <button class="copy" data-sc="menu" style="margin:0 0 10px">💖 Copiar menú bonito</button><p class="msg" id="scm" style="margin:0 0 8px"></p>`+cards.filter(c=>c[1].length).map(([t,subs])=>{const tot=subs.reduce((a,x)=>a+x.tot,0);
     const pb=k=>price[k]!=null?" "+String(Math.round(price[k])).replace(/\B(?=(\d{3})+(?!\d))/g,".")+"bs":"";
     sabTxt[t]=!tot?"":`*${t}*\n\n`+subs.filter(x=>x.tot>0).map(x=>x.vals?`${x.k}${pb(x.k)}\n`+x.vals.filter(([f,v])=>v>0).map(([f,v])=>`${f} ${v}`).join("\n")+"\n":`${x.k} ${x.tot} ·${pb(x.k)}`).join("\n").trim();/* solo lo que hay (sin ceros), con precio */
     const chips=v=>v.map(([f,n])=>`<span class="sqi">${esc(f)} <b>${n==null?0:n}</b></span>`).join("");
@@ -575,7 +603,7 @@ function renderMesas(){
     <p class="minfo">ⓘ La forma de pago se elige al cobrar.</p>
     ${it.length?`<button class="del" data-mv="${selM}" style="width:100%;margin-top:10px">${open["v"+selM]?"¿Seguro? Toca otra vez para vaciar":(isB(selM)?"Vaciar esta cuenta (error)":"Vaciar mesa (se fueron / fue un error)")}</button>`:""}
     ${showK?`<p class="lbl" style="margin-top:16px">Toca lo que piden</p>`+GROUPS.map(g=>`<div class="grp"><h2>${g[0]}</h2><div class="keys">${g[1].filter(k=>price[k]!=null).map(k=>{const q=(it.find(i=>i.producto===k)||{}).cantidad;return `<button class="key" data-mk="${esc(k)}">${q?`<span class="q">${q}</span>`:""}${esc(k)}<small>${bs(price[k])}</small></button>`}).join("")}</div></div>`).join(""):""}`}
-function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e","x","i"])$("t"+x).hidden=x!==t;render()}
+function showTab(t){document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t));for(const x of["v","m","p","r","e","x","i","b"])$("t"+x).hidden=x!==t;render()}
 function renderPrecios(){if(!pin){$("xlist").innerHTML=`<button class="go" data-tab="x" style="max-width:340px">🔒 Entrar con la clave</button>`;return}
   if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.pp!=null)return;
   const inG=new Set(GROUPS.flatMap(g=>g[1])),otros=Object.keys(price).filter(k=>!inG.has(k)).sort();
@@ -753,6 +781,8 @@ $("eres").addEventListener("change",e=>{const j=e.target.dataset.ecaja;if(j!=nul
   const i=e.target.dataset.edeco;if(i==null)return;const x=encMsgs[Number(i)];if(!x)return;x.deco=Math.max(0,Math.round(Number(e.target.value)||0));x.total=x.base+x.deco;renderEnc()});
 function xafFill(){const g=GROUPS.find(x=>x[0]===$("xg").value),L=g?g[1].filter(k=>price[k]!=null):[];$("xaf").innerHTML=`<option value="" disabled selected>Elige…</option>`+L.map(k=>FLAV[k]?`<option value="SABOR:${esc(k)}">Como sabor de ${esc(k)}</option>`:`<option value="${esc(k)}">Con ${esc(k)}</option>`).join("")+`<option value="__fin">Aparte, al final</option>`}
 $("xg").addEventListener("change",xafFill);$("xnew").addEventListener("toggle",()=>{if($("xnew").open)xafFill()});
+$("bont").addEventListener("input",()=>{$("bono").textContent=$("bont").value.trim()?bonito($("bont").value):"";$("bonm").textContent=""});
+$("bonc").addEventListener("click",async()=>{const t=$("bono").textContent;if(!t){$("bonm").textContent="Escribe primero la lista.";return}try{await navigator.clipboard.writeText(t);$("bonm").textContent="Copiado. Pégalo en WhatsApp."}catch(e){$("bonm").textContent="No se pudo copiar: mantén presionado el texto y copia."}});
 $("xadd").addEventListener("click",async()=>{const af=$("xaf").value,n=$("xn").value.trim().replace(/\s+/g," "),v=Math.round(Number($("xpv").value)),g=$("xg").value,c=$("xc").checked;
   if(!pin){alert("Vuelve a poner la clave.");return}if(!n){alert("Escribe el nombre del producto.");return}if(!af){alert("Elige con cuál lo pongo.");return}
   if(af.startsWith("SABOR:")){const base=af.slice(6),fn=n.charAt(0).toUpperCase()+n.slice(1);if((FLAV[base]||[]).some(x=>norm(x)===norm(fn))){alert(base+" ya tiene el sabor "+fn+".");return}
@@ -822,7 +852,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,g[d
     if(ok===false){alert("Clave incorrecta.");return}
     pin=p;armLock();renderProd();if(ok===null)alert("Sin internet: la clave se revisará cuando vuelva la conexión.");return}
   if(b.id==="fx"){alert(failed.map(x=>x.cuando.slice(0,16).replace("T"," ")+": "+x.msg).join("\n")+"\n\nAvísale a Paola.");if(confirm("¿Borrar estos avisos?")){failed=[];saveOB();status()}return}
-  if(d.sc){const t=d.sc==="venc"?vencTxt:d.sc==="*"?Object.entries(sabTxt).filter(([k,v])=>v&&k!=="Cajas, bebidas y extras").map(([,v])=>v).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":d.sc==="venc"?": por vencer":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
+  if(d.sc){const t=d.sc==="venc"?vencTxt:d.sc==="menu"?sabTxt.__menu||"":d.sc==="*"?Object.entries(sabTxt).filter(([k,v])=>v&&k!=="Cajas, bebidas y extras"&&k!=="__menu").map(([,v])=>v).join("\n\n"):sabTxt[d.sc]||"";try{await navigator.clipboard.writeText(t);$("scm").textContent="Copiado"+(d.sc==="*"?" todo":d.sc==="venc"?": por vencer":d.sc==="menu"?" el menú":": "+d.sc)+". Pégalo en WhatsApp."}catch(e){$("scm").textContent="No se pudo copiar en este aparato."}return}
   if(d.qs){const cl=d.qs,x=cl.slice(cl.indexOf("|")+1),r=(cnt[day]||{})[cl]||{};
     if(["producidas","danadas","contadas"].some(f=>Number(r[f])>0)){alert("Ese sabor tiene números anotados. Bórralos primero (deja las casillas vacías) y luego toca la ✕.");return}
     if(!confirm("¿Quitar el sabor \""+x+"\"?"))return;
