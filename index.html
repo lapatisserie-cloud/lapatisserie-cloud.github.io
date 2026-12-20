@@ -729,6 +729,16 @@ function encSplit(txt){txt=txt.replace(/\r/g,"").replace(/[‎‏‪-‮]/g,"");
   if(loose.length){const t=loose.join("\n");for(const part of t.split(/\n\s*\n(?=\s*(?:fecha|sabor|tama))/i))out.push({fecha:null,hora:"",text:part})}
   return out}
 function encParse(m){const t=m.text,n=norm(t);
+  {/* combos navideños (pan de jamón + torta, sin caja) */
+    const cm=n.match(/\bcombos?\s*(?:n(?:umero|ro|o|°|º)?\.?\s*|#\s*)?([1-4])\b/);
+    if(cm){const c=+cm[1],w=[],tw=n.replace(cm[0]," ");let sz="",pr=0;
+      if(c===1)pr=37500;else if(c===2)pr=39000;else if(c===4)pr=34000;
+      else{if(/\b2\s*[.,]\s*5\b/.test(tw)){sz=" · 2.5 kg";pr=41000}else if(/(?<![\d.,])2\s*(k|kg|kilo|kilos)?\b(?![.,]\d)/.test(tw)){sz=" · 2 kg";pr=38000}else{sz=" · ¿2 o 2.5 kg?";pr=38000;w.push("Combo 3: no dice si es de 2 kg o 2.5 kg. Puse 2 kg (38.000); si es 2.5 suma 3.000 en + Extra.")}}
+      const qm=n.match(/(\d+)\s*(?:x\s*)?combos?\b/),qq=qm&&+qm[1]<10?Math.max(1,+qm[1]):1;
+      let debe=null,debeTxt="";const dl=t.split("\n").find(l=>/\b(debe|falta|resta|abon)/i.test(norm(l)));
+      if(dl){debeTxt=dl.trim();const dn=dl.replace(/[$]\s*\d/g,"").match(/(\d{1,3}(?:[.\s]\d{3})+|\d{3,})/);debe=dn?Number(dn[1].replace(/[.\s]/g,"")):null}
+      const sb=(t.match(/sabor\s*:?\s*([^\n,.]+)/i)||[])[1];
+      return{...m,prod:"Combo",sabor:(qq>1?qq+"× ":"")+"Combo "+c+sz+(sb&&sb.trim()?" · "+sb.trim().toLowerCase():""),tl:false,domo:0,extra:0,tipo:"",caja:null,cp:0,pc:false,precio:pr*qq,total:pr*qq,base:pr*qq,deco:0,warn:w,debe,debeTxt}}}
   {/* postres por encargo con precio fijo en dólares */
     const PO=[[/\bpan(es)? de jamon/,"Pan de jamón",0],[/ch[ei]+s+e?\s*-?\s*[ck][ae]+[ck]?e?\b|cheese ?cake|quesocake/,"Cheesecake",40],[/mil ?hojas?.*arequipe|arequipe.*mil ?hojas?/,"Milhojas arequipe",30],[/mil ?hojas?/,"Milhojas nevazúcar",25],[/pie de limon|pie limon/,"Pie de limón",28],[/quesillo/,"Quesillo",25]];
     let po=PO.find(x=>x[0].test(n));
