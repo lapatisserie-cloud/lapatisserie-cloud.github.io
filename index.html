@@ -925,7 +925,7 @@ function find(go){const q=norm($("q").value),list=GROUPS.flatMap(g=>g[1]).filter
   if(m&&(changed||go)){const r=document.querySelector(`#prod tr[data-row="${CSS.escape(m)}"]`);if(r){const y=r.getBoundingClientRect().top+scrollY-($("q").closest(".find").offsetHeight+16);scrollTo({top:y,behavior:"smooth"})}}}
 let hlT=null;
 const STOP=new Set(["de","con","la","el","las","los","y","torta","tortas","kg","kilo","kilos","completa","completas","complet","entera","enteras"]);
-const ALIAS=[[/\bbien ?me ?sabe\b/g,"vainilla coco"],[/\bchoco ?oreo\b/g,"chocooreo"],[/\bchoco ?choco\b/g,"chocolate"],[/\bgalack\b/g,"galak"],[/\bch[ei]+s+e?\s*-?\s*[ck][ae]+[ck]?e?\b/g,"cheesecake"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
+const ALIAS=[[/\bbien ?me ?sabe\b/g,"vainilla coco"],[/\bchoco ?oreo\b/g,"chocooreo"],[/\bchoco ?choco\b/g,"chocolate"],[/\bgal(?:ack|ck|ac|lak)\b/g,"galak"],[/\bchoco ?arequipe\b/g,"arequipe"],[/\bch[ei]+s+e?\s*-?\s*[ck][ae]+[ck]?e?\b/g,"cheesecake"],[/\bmini ?cake\b/g,"redonda 2.5"],[/\bmilhoja/g,"mil hoja"],[/\b3 leches\b/g,"tres leches"]];
 const tk=x=>{let t=norm(x).replace(/[()]/g," ").replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)(kg|k)\b/g,"$1 kg");for(const [a,b] of ALIAS)t=t.replace(a,b);
   return t.split(" ").filter(w=>w&&!STOP.has(w)).map(w=>w==="3"?"tres":w.length>3?w.replace(/(es|s)$/,"").replace(/e$/,""):w).map(w=>w==="choco"?"chocolat":w==="pinguinito"?"pinguino":w).flatMap(w=>/^choco.{3,}/.test(w)&&w!=="chocolat"?[w,w.slice(5)]:[w])};
 const sing=tk;
@@ -941,8 +941,9 @@ function score(c,w){const all=c.P.concat(c.F);if(!w.every(t=>all.includes(t)))re
 let pgRows=[];
 function parsePg(){const C=cands();pgRows=[];
   let sec=[],secF=null,lastBase=null;/* título de sección (ej. "Tortas Rectangulares") se aplica a las líneas de abajo hasta una línea en blanco */
-  for(const raw of $("pgt").value.split(/\n/)){const l=raw.replace(/[:=*•\-–]+/g," ").replace(/\b[xX]\s*(?=\d)|(?<=\d)\s*[xX]\b/g," ").replace(/\s+/g," ").trim();if(!l){sec=[];secF=null;continue}
+  for(const raw of $("pgt").value.split(/\n/)){const l=raw.replace(/[:=*•\-–()]+/g," ").replace(/\b[xX]\s*(?=\d)|(?<=\d)\s*[xX]\b/g," ").replace(/\s+/g," ").trim();if(!l){sec=[];secF=null;continue}
     if(/^total\b/.test(norm(l))){pgRows.push({raw:l,n:null,opts:[],tot:true});continue}
+    if(/^(precio\s*)?[\d.,]+\s*(bs|bolivares|\$)$/i.test(norm(l))){pgRows.push({raw:l,n:null,opts:[],precio:true});continue}/* línea de precio: no se anota */
     let m=l.match(/^\+?\s*(\d+)\s+(.+)$/)||l.match(/^(.+?)\s+\+?\s*(\d+)$/);
     if(!m||/^\d+[.,]\d/.test(l)&&!/\s\+?\d+$/.test(l)){const nl=norm(l).replace(/\bmini ?cake\b/g,"redonda").replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)\s*(kg|k)\b/g,"$1 kg"),ws=nl.split(" ").filter(Boolean),sz=ws.find(t=>/^\d\.\d$/.test(t)),hw=ws.filter(t=>t!==sz&&t!=="kg"&&t!=="de").map(t=>t.replace(/(es|s)$/,""));
       if(hw.length&&hw.every(t=>["torta","bandeja","helada","premium","especial","tradicional","rectangular","rectangulare","redonda","mini","completa","panque"].includes(t))){
@@ -964,7 +965,7 @@ function parsePg(){const C=cands();pgRows=[];
     if(!best&&sc.length>1&&lastBase){const g=GROUPS.find(g=>g[1].includes(lastBase)),near=g?sc.filter(c=>c.s<=sc[0].s+1&&g[1].includes(c.key.split("|")[0])):[];if(near.length===1)best=near[0]}/* empate: prefiere el mismo grupo de la línea anterior (ej. Fresas entre postres) *//* empate: va con lo de la línea anterior (ej. Oreo junto a las tradicionales) */
     if(best)lastBase=best.key.split("|")[0];
     pgRows.push({raw:l,n,opts:best?[best]:sc.slice(0,12),pick:best?best.key:""})}
-  $("pgl").innerHTML=pgRows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${r.n!=null?"+"+r.n:""}</b> ${esc(r.raw.replace(/^\+?\s*\d+\s+/,""))}<br>`+(r.hdr?`<span style="color:var(--mute)">Título: lo de abajo es de ${esc(r.raw.toLowerCase())}.</span>`:r.tot?`<span style="color:var(--mute)">Total, no se anota (es solo para revisar).</span>`:r.n==null?`<span style="color:var(--warn)">Falta la cantidad, no se anota.</span>`:!r.opts.length?`<span style="color:var(--warn)">No entendí esta línea, no se anota.</span>`:r.opts.length===1?`<span style="color:var(--mint)">→ ${esc(r.opts[0].label)}</span>`:`<select data-pgi="${i}" style="font:16px Inter,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--rasp);max-width:100%"><option value="">¿Dónde va?</option>${r.opts.map(o=>`<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("")}</select>`)+`</div>`).join("");
+  $("pgl").innerHTML=pgRows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${r.n!=null?"+"+r.n:""}</b> ${esc(r.raw.replace(/^\+?\s*\d+\s+/,""))}<br>`+(r.hdr?`<span style="color:var(--mute)">Título: lo de abajo es de ${esc(r.raw.toLowerCase())}.</span>`:r.tot?`<span style="color:var(--mute)">Total, no se anota (es solo para revisar).</span>`:r.precio?`<span style="color:var(--mute)">Precio, no se anota.</span>`:r.n==null?`<span style="color:var(--warn)">Falta la cantidad, no se anota.</span>`:!r.opts.length?`<span style="color:var(--warn)">No entendí esta línea, no se anota.</span>`:r.opts.length===1?`<span style="color:var(--mint)">→ ${esc(r.opts[0].label)}</span>`:`<select data-pgi="${i}" style="font:16px Inter,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--rasp);max-width:100%"><option value="">¿Dónde va?</option>${r.opts.map(o=>`<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("")}</select>`)+`</div>`).join("");
   pgOk()}
 function pgOk(){$("pgo").disabled=!pgRows.some(r=>r.pick)}
 $("pgt").addEventListener("input",parsePg);
