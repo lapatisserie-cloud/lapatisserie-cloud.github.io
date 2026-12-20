@@ -730,10 +730,11 @@ function encSplit(txt){txt=txt.replace(/\r/g,"").replace(/[‎‏‪-‮]/g,"");
   return out}
 function encParse(m){const t=m.text,n=norm(t);
   {/* postres por encargo con precio fijo en dólares */
-    const PO=[[/ch[ei]+s+e?\s*-?\s*[ck][ae]+[ck]?e?\b|cheese ?cake|quesocake/,"Cheesecake",40],[/mil ?hojas?.*arequipe|arequipe.*mil ?hojas?/,"Milhojas arequipe",30],[/mil ?hojas?/,"Milhojas nevazúcar",25],[/pie de limon|pie limon/,"Pie de limón",28],[/quesillo/,"Quesillo",25]];
-    const po=PO.find(x=>x[0].test(n));
+    const PO=[[/\bpan(es)? de jamon/,"Pan de jamón",0],[/ch[ei]+s+e?\s*-?\s*[ck][ae]+[ck]?e?\b|cheese ?cake|quesocake/,"Cheesecake",40],[/mil ?hojas?.*arequipe|arequipe.*mil ?hojas?/,"Milhojas arequipe",30],[/mil ?hojas?/,"Milhojas nevazúcar",25],[/pie de limon|pie limon/,"Pie de limón",28],[/quesillo/,"Quesillo",25]];
+    let po=PO.find(x=>x[0].test(n));
     if(po&&!/\d\s*[.,]\s*[58]\s*k/.test(t)&&/\bretira|\bencargo|\bpedido|\bentrega|\bpara (el|ma[nñ]ana|hoy)|\babon|\bpag|\bnombre|\bfecha/.test(n)){
-      const pr=po[2]*1100,w=[];if(po[1]==="Milhojas nevazúcar"&&!/nev|nieve|azucar/.test(n))w.push("No dice si es de arequipe o nevazúcar: puse nevazúcar (25$). Si es arequipe suma 5.500 en + Extra.");
+      let pr=po[2]*1100;const w=[];
+      if(po[1]==="Pan de jamón"){const qc=/queso crema/.test(n),qm=n.match(/(\d+)\s*(?:x\s*)?pan(?:es)? de jamon/),qq=qm?Math.max(1,+qm[1]):1;po=[po[0],(qq>1?qq+" ":"")+"Pan de jamón "+(qc?"con queso crema":"tradicional"),0];pr=(qc?15000:13000)*qq}/* pan de jamón grande: 13.000, con queso crema 15.000 */if(po[1]==="Milhojas nevazúcar"&&!/nev|nieve|azucar/.test(n))w.push("No dice si es de arequipe o nevazúcar: puse nevazúcar (25$). Si es arequipe suma 5.500 en + Extra.");
       let caja=null,pc=false;if(!/sin\s+caja/.test(n)&&/\bcaja/.test(n)){if(/caja\s+(peque|chiqu|mini)/.test(n))caja="Caja";else if(/caja\s+grande/.test(n))caja="Caja grande";else pc=true}
       const cp=caja?(price[caja]!=null?price[caja]:caja==="Caja"?2000:2500):0;
       let debe=null,debeTxt="";const dl=t.split("\n").find(l=>/\b(debe|falta|resta|abon)/i.test(norm(l)));
