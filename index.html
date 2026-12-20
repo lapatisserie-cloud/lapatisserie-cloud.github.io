@@ -217,7 +217,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
   </section>
 
   <section id="tp" hidden>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="sab" id="lock" style="margin:0"></button><button class="sab" id="pegar" style="margin:0">📋 Pegar producción</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="sab" id="lock" style="margin:0"></button><button class="sab" id="pegar" style="margin:0">📋 Pegar producción</button><button class="sab" id="pegard" style="margin:0">📋 Pegar lo dañado</button></div>
     <div class="find"><input id="q" type="search" placeholder="🔍 Buscar producto (ej. bandeja tradicional)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="sug" id="sug"></div><p id="qm"></p></div>    <div class="scroll"><table>
       <thead><tr><th>Producto</th><th>Ayer</th><th>Producidas</th><th>Vendidas</th><th>Dañadas</th><th>Deberían quedar</th><th>Quedaron</th><th>Resultado</th></tr></thead>
       <tbody id="prod"></tbody>
@@ -285,7 +285,7 @@ nav button[aria-selected=true]::before{content:"";position:absolute;left:-10px;t
   </section>
 </main>
 
-<div class="pick" id="pg" hidden><div class="sheet" style="max-height:90vh;overflow:auto"><h2 style="margin:0 0 8px;font-size:20px">Pegar producción</h2>
+<div class="pick" id="pg" hidden><div class="sheet" style="max-height:90vh;overflow:auto"><h2 id="pgh" style="margin:0 0 8px;font-size:20px">Pegar producción</h2>
 <textarea id="pgt" rows="6" placeholder="+10 chocooreo&#10;+8 pie de parchita" style="width:100%;font:16px Inter,sans-serif;padding:10px;border:2px solid var(--rasp);border-radius:12px;background:var(--bg);color:var(--ink)"></textarea>
 <div id="pgl" style="margin:10px 0"></div>
 <div style="display:flex;gap:8px"><button class="copy" id="pgc" style="flex:1">Cancelar</button><button class="go" id="pgo" style="flex:2" disabled>Anotar</button></div></div></div>
@@ -969,13 +969,14 @@ function parsePg(){const C=cands();pgRows=[];
 function pgOk(){$("pgo").disabled=!pgRows.some(r=>r.pick)}
 $("pgt").addEventListener("input",parsePg);
 $("pgl").addEventListener("change",e=>{const i=e.target.dataset.pgi;if(i==null)return;pgRows[i].pick=e.target.value;pgOk()});
-$("pegar").addEventListener("click",()=>{if(!pin){alert("Primero desbloquea la producción con la clave.");return}if(!editable()){alert("Solo se puede anotar el día de hoy.");return}$("pgt").value="";$("pgl").innerHTML="";pgOk();$("pg").hidden=false;$("pgt").focus()});
+let pgCampo="producidas";
+for(const [id,c] of [["pegar","producidas"],["pegard","danadas"]])$(id).addEventListener("click",()=>{if(!pin){alert("Primero desbloquea la producción con la clave.");return}if(!editable()){alert("Solo se puede anotar el día de hoy.");return}pgCampo=c;$("pgh").textContent=c==="danadas"?"Pegar lo dañado":"Pegar producción";$("pgt").placeholder=c==="danadas"?"2 tres leches\n1 pie de parchita":"+10 chocooreo\n+8 pie de parchita";$("pgt").value="";$("pgl").innerHTML="";pgOk();$("pg").hidden=false;$("pgt").focus()});
 $("pgc").addEventListener("click",()=>{$("pg").hidden=true});
 $("pgo").addEventListener("click",async()=>{if(!pin){alert("La clave se bloqueó. Desbloquea otra vez.");return}
   const add={};for(const r of pgRows)if(r.pick)add[r.pick]=(add[r.pick]||0)+r.n;
-  for(const k in add){const cur=val(day,k,"producidas")||0;queue({t:"prod",row:{fecha:day,clave:k,valor:cur+add[k],pin,campo:"producidas"}})}
+  const campo=pgCampo;for(const k in add){const cur=val(day,k,campo)||0;queue({t:"prod",row:{fecha:day,clave:k,valor:cur+add[k],pin,campo}})}
   const skip=pgRows.filter(r=>!r.pick).length;$("pg").hidden=true;renderProd();status();
-  const uds=Object.values(add).reduce((x,y)=>x+y,0),nl=Object.keys(add).length;alert("Anotado en Producidas: "+uds+(uds==1?" unidad":" unidades")+" ("+nl+(nl==1?" línea)":" líneas)")+".\n\n"+Object.entries(add).map(([k,v])=>"+"+v+" "+lineName(k)).join("\n")+(skip?"\n\n"+skip+(skip==1?" línea no se anotó.":" líneas no se anotaron."):""));
+  const uds=Object.values(add).reduce((x,y)=>x+y,0),nl=Object.keys(add).length;alert("Anotado en "+(campo==="danadas"?"Dañadas":"Producidas")+": "+uds+(uds==1?" unidad":" unidades")+" ("+nl+(nl==1?" línea)":" líneas)")+".\n\n"+Object.entries(add).map(([k,v])=>"+"+v+" "+lineName(k)).join("\n")+(skip?"\n\n"+skip+(skip==1?" línea no se anotó.":" líneas no se anotaron."):""));
   await flush();status()});
 addEventListener("scroll",()=>{$("arriba").hidden=scrollY<500},{passive:true});
 $("q").addEventListener("input",()=>{$("qm").textContent="";const v=norm($("q").value);if(!v){$("sug").innerHTML="";find(false);return}
