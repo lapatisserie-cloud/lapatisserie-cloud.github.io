@@ -968,7 +968,11 @@ function parsePg(){const C=cands();pgRows=[];
     const w0=tk(name),w=w0.concat(sec.filter(t=>!w0.includes(t)));
     const hel=w.includes("helada")||(secF&&secF("Torta helada")&&!secF("Bandeja tradicional")&&!secF("Torta redonda 2.5 kg"));
     const tor=(secF&&secF("Torta redonda 2.5 kg"))||/\b(torta|tortas|redonda|rectangular|rect|mini|kg|completa)\b|\d[.,]\d/.test(norm(name))||w.some(t=>["torta","redonda","rectangular","mini","kg","completa","rect"].includes(t)||/^\d\.\d$/.test(t));
-    const okT=c=>tor||!/^Torta /.test(c.key)||/helada/.test(c.key);/* tortas completas solo si lo dicen */
+    const okT0=c=>tor||!/^Torta /.test(c.key)||/helada/.test(c.key);/* tortas completas solo si lo dicen */
+    const ln=norm(name),sh=/\bmini ?mini\b/.test(ln)?"mm":/\bmini\b/.test(ln)&&/rectang/.test(ln)?"mr":/\bmini ?cake\b|redonda/.test(ln)?"rd":/rectang/.test(ln)?"rc":null;
+    const okT=c=>{if(!okT0(c))return false;const b=c.key.split("|")[0];if(!sh)return true;if(!/^Torta /.test(b)||/helada/.test(b))return false;
+      return sh==="mm"?b==="Torta mini mini 1.8 kg":sh==="mr"?b==="Torta mini rectangular":sh==="rd"?/^Torta redonda/.test(b):/^Torta rectangular/.test(b)};/* forma dicha en la línea: mini mini, mini rectangular, mini cake/redonda, rectangular */
+    if(sh){for(let i=0;i<w.length;i++)if(/^choco ?oreo$/.test(w[i]))w[i]="oreo"}/* en tortas "chocooreo" es Oreo */
     const CC=(secF?C.filter(c=>secF(c.key.split("|")[0])):C).filter(c=>hel||!/helada/.test(c.key.split("|")[0])).filter(okT);/* heladas solo si lo dicen */
     let sc=CC.map(c=>({...c,s:score(c,w)})).filter(c=>c.s!=null).sort((a,b)=>a.s-b.s);
     if(!sc.length&&secF){const w2=w0.concat(sec.filter(t=>!w0.includes(t)&&!/^\d/.test(t)&&secF("Bandeja tradicional")));sc=C.filter(c=>hel||!/helada/.test(c.key)).filter(okT).map(c=>({...c,s:score(c,w0)})).filter(c=>c.s!=null).sort((a,b)=>a.s-b.s)}/* si en la sección no existe (ej. Mil hojas bajo Bandejas), busca en todo */
